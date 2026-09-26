@@ -1,6 +1,5 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import './ProfileManagement.css';
-import './index.css';
 
 interface UserProfile {
   firstName: string;
@@ -12,6 +11,7 @@ interface UserProfile {
   bio: string;
 }
 
+//hard coded part 
 const ProfileManagement: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>({
     firstName: 'Harsh',

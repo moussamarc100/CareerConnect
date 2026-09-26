@@ -15,7 +15,15 @@
   --radius-sm: 8px;
   --radius-md: 12px;
 }
-
+/* Reset root container sizing */
+#root, body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100% !important;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
 * {
   box-sizing: border-box;
 }
@@ -24,15 +32,17 @@ body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-main);
-  background-color: #FFFFFF;
+  background-color: #E9EEF6;
 }
 
 /* Split-screen layout */
 .softqa-split-container {
   display: flex;
-  min-height: 100vh;
   width: 100vw;
-}
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  position: relative;
 
 /* Left Sidebar (Dark SoftQA Style) */
 .softqa-sidebar {
@@ -44,6 +54,63 @@ body {
   justify-content: space-between;
   padding: 2.5rem 2rem;
   flex-shrink: 0;
+  position: relative;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+  overflow: visible;
+  
+}
+/* Toggle Button on the Divider Line */
+.sidebar-toggle-btn {
+  position: absolute;
+  top: 32px;
+  right: -14px; /* Centers button over the right border line */
+  width: 28px;
+  height: 28px;
+  background-color: #ffffff;
+  color: #0b1f3a;
+  border: 1px solid #D1D5DB;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  background-color: #F3F4F6;
+  transform: scale(1.1);
+}
+
+/* Collapsed Sidebar State */
+.sidebar-collapsed .softqa-sidebar {
+  width: 72px;
+  padding: 2.5rem 0.75rem;
+}
+
+/* Hide text elements smoothly when collapsed */
+.sidebar-collapsed .brand-name,
+.sidebar-collapsed .user-details,
+.sidebar-collapsed .nav-text,
+.sidebar-collapsed .sidebar-footer {
+  display: none;
+}
+
+/* Center icons when collapsed */
+.sidebar-collapsed .brand-header,
+.sidebar-collapsed .user-badge,
+.sidebar-collapsed .nav-item {
+  justify-content: center;
+  padding: 0.75rem 0;
+}
+
+.sidebar-collapsed .user-badge {
+  border: none;
+  background: transparent;
 }
 
 .brand-header {
@@ -142,8 +209,8 @@ body {
 .softqa-main-content {
   flex: 1;
   padding: 3.5rem 4rem;
-  background-color: #FFFFFF;
-  max-width: 900px;
+  background-color: #F0F4F8;
+  transition: margin-left 0.3s ease;
 }
 
 .main-header {

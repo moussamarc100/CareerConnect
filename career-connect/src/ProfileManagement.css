@@ -3,7 +3,7 @@
    ========================================================================== */
 
 :root {
-  --softqa-dark: #12292B;        /* Dark teal/navy pane background */
+  --softqa-dark: #0b1f3a;        /* Dark navy pane background */
   --softqa-dark-hover: #1A383B;  
   --softqa-accent: #12292B;      /* Primary button tone */
   --softqa-border: #D1D5DB;      /* Crisp input outlines */
@@ -22,7 +22,7 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-main);
   background-color: #FFFFFF;
 }
@@ -208,6 +208,8 @@ body {
 
 .input-group input,
 .input-group textarea {
+  background-color: #ffffff;
+  color: #0b1f3a ;
   padding: 0.75rem 1rem;
   border: 1px solid var(--softqa-border);
   border-radius: var(--radius-sm);
@@ -218,8 +220,8 @@ body {
 
 .input-group input:focus,
 .input-group textarea:focus {
-  border-color: var(--softqa-dark);
-  box-shadow: 0 0 0 3px rgba(18, 41, 43, 0.1);
+  border-color: #0b1f3a;
+  box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.15);
 }
 
 /* Dropzone */
@@ -311,7 +313,7 @@ body {
 .btn-secondary {
   background-color: #FFFFFF;
   border: 1px solid var(--softqa-border);
-  color: var(--text-main);
+  color: #0b1f3a;
   padding: 0.8rem 1.5rem;
   border-radius: var(--radius-sm);
   font-size: 0.95rem;

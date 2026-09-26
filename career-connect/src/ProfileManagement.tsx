@@ -1,5 +1,6 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import './ProfileManagement.css';
+import './index.css';
 
 interface UserProfile {
   firstName: string;

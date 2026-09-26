@@ -1,72 +1,186 @@
+/* ==========================================================================
+   SoftQA-Inspired CareerConnect Design
+   ========================================================================== */
+
 :root {
-  --navy-dark: #0B192C;
-  --navy-medium: #1E3E62;
-  --accent-blue: #008BFF;
-  --bg-light: #F4F7FA;
-  --card-bg: #FFFFFF;
-  --border-color: #E2E8F0;
-  --text-primary: #1E293B;
-  --text-muted: #64748B;
+  --softqa-dark: #12292B;        /* Dark teal/navy pane background */
+  --softqa-dark-hover: #1A383B;  
+  --softqa-accent: #12292B;      /* Primary button tone */
+  --softqa-border: #D1D5DB;      /* Crisp input outlines */
+  --softqa-border-light: rgba(255, 255, 255, 0.15);
+  --text-main: #111827;
+  --text-muted: #6B7280;
+  --text-light: #F9FAFB;
+  --text-light-muted: #9CA3AF;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background-color: var(--bg-light);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--text-primary);
+  color: var(--text-main);
+  background-color: #FFFFFF;
 }
 
-.profile-page-wrapper {
+/* Split-screen layout */
+.softqa-split-container {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
   min-height: 100vh;
-  padding: 3rem 1rem;
+  width: 100vw;
 }
 
-.profile-card {
-  background-color: var(--card-bg);
-  width: 100%;
-  max-width: 800px;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 10px 25px -5px rgba(11, 25, 44, 0.05);
-  padding: 2.5rem;
+/* Left Sidebar (Dark SoftQA Style) */
+.softqa-sidebar {
+  width: 340px;
+  background-color: var(--softqa-dark);
+  color: var(--text-light);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.5rem 2rem;
+  flex-shrink: 0;
 }
 
-.profile-header {
-  border-bottom: 1px solid var(--border-color);
-  padding-bottom: 1.25rem;
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-icon {
+  background-color: #FFFFFF;
+  color: var(--softqa-dark);
+  font-weight: 700;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-family: monospace;
+  font-size: 0.9rem;
+}
+
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sidebar-content {
+  margin: 3rem 0;
+}
+
+.user-badge {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--softqa-border-light);
+  border-radius: var(--radius-md);
   margin-bottom: 2rem;
 }
 
-.profile-header h1 {
-  font-size: 1.75rem;
-  color: var(--navy-dark);
-  margin: 0 0 0.5rem 0;
+.user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  color: var(--softqa-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.95rem;
 }
 
-.profile-header p {
+.user-details h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.user-details p {
+  margin: 0.2rem 0 0 0;
+  font-size: 0.75rem;
+  color: var(--text-light-muted);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--text-light-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-footer {
+  font-size: 0.8rem;
+  color: var(--text-light-muted);
+}
+
+/* Right Content Area */
+.softqa-main-content {
+  flex: 1;
+  padding: 3.5rem 4rem;
+  background-color: #FFFFFF;
+  max-width: 900px;
+}
+
+.main-header {
+  margin-bottom: 2.5rem;
+}
+
+.main-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.main-header p {
   color: var(--text-muted);
   font-size: 0.95rem;
   margin: 0;
 }
 
+/* Form Styling */
 .form-section {
-  margin-bottom: 2rem;
+  margin-bottom: 2.5rem;
 }
 
 .form-section h2 {
-  font-size: 1.2rem;
-  color: var(--navy-medium);
-  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 1.25rem;
 }
 
 .section-subtext {
   font-size: 0.875rem;
   color: var(--text-muted);
-  margin-top: -0.5rem;
-  margin-bottom: 1rem;
+  margin-top: -0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .form-grid {
@@ -78,48 +192,48 @@ body {
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .input-group.full-width {
   grid-column: 1 / -1;
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
 
 .input-group label {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--navy-dark);
+  color: var(--text-main);
 }
 
 .input-group input,
 .input-group textarea {
-  padding: 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--softqa-border);
+  border-radius: var(--radius-sm);
   font-size: 0.95rem;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .input-group input:focus,
 .input-group textarea:focus {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px rgba(0, 139, 255, 0.12);
+  border-color: var(--softqa-dark);
+  box-shadow: 0 0 0 3px rgba(18, 41, 43, 0.1);
 }
 
-/* Dropzone Styling */
+/* Dropzone */
 .file-dropzone {
-  border: 2px dashed var(--border-color);
-  border-radius: 8px;
-  background-color: #F8FAFC;
-  padding: 2rem;
+  border: 1.5px dashed var(--softqa-border);
+  border-radius: var(--radius-sm);
+  background-color: #FAFAFA;
+  padding: 2.5rem 1rem;
   text-align: center;
   transition: border-color 0.2s ease;
 }
 
 .file-dropzone:hover {
-  border-color: var(--accent-blue);
+  border-color: var(--softqa-dark);
 }
 
 .hidden-file-input {
@@ -135,12 +249,13 @@ body {
 }
 
 .upload-icon {
-  font-size: 2rem;
+  color: var(--text-muted);
 }
 
 .highlight-text {
-  color: var(--accent-blue);
+  color: var(--softqa-dark);
   font-weight: 600;
+  text-decoration: underline;
 }
 
 .sub-text {
@@ -152,9 +267,9 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #F0F4F8;
-  border: 1px solid #D0E1F9;
-  border-radius: 6px;
+  background-color: #F3F4F6;
+  border: 1px solid var(--softqa-border);
+  border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
   margin-top: 1rem;
   font-size: 0.9rem;
@@ -168,40 +283,57 @@ body {
   cursor: pointer;
 }
 
-/* Actions */
+/* Action Buttons */
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 1rem;
-  border-top: 1px solid var(--border-color);
-  padding-top: 1.5rem;
+  gap: 0.75rem;
+  border-top: 1px solid #E5E7EB;
+  padding-top: 1.75rem;
 }
 
 .btn-primary {
-  background-color: var(--navy-dark);
-  color: white;
-  padding: 0.75rem 1.5rem;
+  background-color: var(--softqa-dark);
+  color: #FFFFFF;
+  padding: 0.8rem 1.75rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .btn-primary:hover {
-  background-color: var(--navy-medium);
+  background-color: var(--softqa-dark-hover);
 }
 
 .btn-secondary {
-  background-color: white;
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--softqa-border);
+  color: var(--text-main);
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-@media (max-width: 640px) {
+/* Responsive adjustments */
+@media (max-width: 850px) {
+  .softqa-split-container {
+    flex-direction: column;
+  }
+
+  .softqa-sidebar {
+    width: 100%;
+    padding: 1.5rem;
+  }
+
+  .softqa-main-content {
+    padding: 2rem 1.5rem;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }

@@ -1,0 +1,12 @@
+# Test and backup data files (not shared)
+server/data/test.json
+server/data/*.corrupted-*.json
+
+# Uploaded files (resumes)
+server/uploads/
+
+# Dependencies
+node_modules/
+
+# Environment variables (secrets)
+.env

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./LoginPage.css";
+import { Link } from "react-router-dom";
 
 function LoginPage() {
   const [formData, setFormData] = useState({
@@ -78,7 +79,7 @@ function LoginPage() {
           </form>
 
           <p className="login-footer">
-            Don't have an account? <a href="/signup">Sign up</a>
+            Don't have an account? <Link to="/signup">Sign up</Link>
           </p>
         </div>
       </div>

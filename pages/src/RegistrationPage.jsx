@@ -20,7 +20,7 @@ function RegistrationPage() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (
       !formData.fullName ||
@@ -44,10 +44,32 @@ function RegistrationPage() {
 
     setErrorMessage("");
     setIsSubmitting(true);
-    setTimeout(() => {
-      console.log("Registering:", formData);
-      setIsSubmitting(false);
-    }, 1000);
+    try {
+  const response = await fetch("/api/auth/signup", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      ...formData,
+      role: "employee",
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    setErrorMessage(result.message);
+    return;
+  }
+
+  window.alert("Account created! You can now log in.");
+  window.location.href = "/login";
+} catch (error) {
+  setErrorMessage("Could not reach the server. Please try again.");
+} finally {
+  setIsSubmitting(false);
+}
   };
 
   return (

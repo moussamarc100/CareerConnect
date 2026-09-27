@@ -105,4 +105,107 @@ router.post("/signup", async (req, res) => {
   }
 });
 
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body || {};
+
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !email.trim() ||
+    !password
+  ) {
+    return res.status(400).json({
+      message: "Please enter your email and password.",
+    });
+  }
+
+  const cleanEmail = email.trim().toLowerCase();
+
+  try {
+    const users = readData("users");
+    const user = users.find((account) => account.email === cleanEmail);
+
+    if (!user) {
+      return res.status(401).json({
+        message: "Incorrect email or password.",
+      });
+    }
+
+    const passwordMatches = await argon2.verify(
+      user.passwordHash,
+      password
+    );
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        message: "Incorrect email or password.",
+      });
+    }
+
+    // Create a new session after checking the password.
+req.session.regenerate((error) => {
+  if (error) {
+    return res.status(500).json({
+      message: "Could not start your session.",
+    });
+  }
+
+  req.session.userId = user.id;
+
+  req.session.save((error) => {
+    if (error) {
+      return res.status(500).json({
+        message: "Could not save your session.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Logged in successfully.",
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  });
+});
+  } catch (error) {
+    console.error("Could not check login:", error.message);
+
+    return res.status(500).json({
+      message: "Could not log in. Please try again.",
+    });
+  }
+});
+
+router.get("/me", (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      message: "Please log in first.",
+    });
+  }
+
+  return res.json({
+    message: "You are logged in.",
+    userId: req.session.userId,
+  });
+});
+
+router.post("/logout", (req, res) => {
+  req.session.destroy((error) => {
+    if (error) {
+      return res.status(500).json({
+        message: "Could not log out. Please try again.",
+      });
+    }
+
+    res.clearCookie("connect.sid", { path: "/" });
+
+    return res.json({
+      message: "Logged out successfully.",
+    });
+  });
+});
+
 module.exports = router;

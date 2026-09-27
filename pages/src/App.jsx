@@ -1,0 +1,21 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import LoginPage from "./LoginPage";
+import RegistrationPage from "./RegistrationPage";
+import RecruiterLoginPage from "./RecruiterLoginPage";
+import RecruiterRegistration from "./RecruiterRegistration";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<RegistrationPage />} />
+        <Route path="/recruiter/login" element={<RecruiterLoginPage />} />
+        <Route path="/recruiter/register" element={<RecruiterRegistration />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;

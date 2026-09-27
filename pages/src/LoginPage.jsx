@@ -18,7 +18,7 @@ function LoginPage() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.email || !formData.password) {
@@ -29,10 +29,29 @@ function LoginPage() {
     setErrorMessage("");
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      console.log("Logging in with:", formData);
-      setIsSubmitting(false);
-    }, 1000);
+    try {
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "same-origin",
+    body: JSON.stringify(formData),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    setErrorMessage(result.message);
+    return;
+  }
+
+  window.alert("Logged in successfully!");
+} catch (error) {
+  setErrorMessage("Could not reach the server. Please try again.");
+} finally {
+  setIsSubmitting(false);
+}
   };
 
   return (

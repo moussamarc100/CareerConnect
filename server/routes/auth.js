@@ -2,6 +2,7 @@ const express = require("express");
 const argon2 = require("argon2");
 const { randomUUID } = require("crypto");
 const { readData, writeData } = require("../utils/database");
+const requireLogin = require("../middleware/requireLogin");
 
 const router = express.Router();
 
@@ -179,13 +180,7 @@ req.session.regenerate((error) => {
   }
 });
 
-router.get("/me", (req, res) => {
-  if (!req.session.userId) {
-    return res.status(401).json({
-      message: "Please log in first.",
-    });
-  }
-
+router.get("/me", requireLogin, (req, res) => {
   return res.json({
     message: "You are logged in.",
     userId: req.session.userId,

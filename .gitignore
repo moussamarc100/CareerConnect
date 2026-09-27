@@ -1,3 +1,15 @@
-﻿node_modules/
+# Dependencies
+node_modules/
+
+# Frontend build output
 dist/
+
+# Environment variables
 .env
+
+# Test and backup data files
+server/data/test.json
+server/data/*.corrupted-*.json
+
+# Uploaded resumes
+server/uploads/

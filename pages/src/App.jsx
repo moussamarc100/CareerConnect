@@ -4,6 +4,10 @@ import RegistrationPage from "./RegistrationPage";
 import RecruiterLoginPage from "./RecruiterLoginPage";
 import RecruiterRegistration from "./RecruiterRegistration";
 
+import ProfileManagement from "./ProfileManagement";
+import RecruiterProfileManagement from "./RecruiterProfileManagement";
+
+
 function App() {
   return (
     <BrowserRouter>
@@ -13,6 +17,9 @@ function App() {
         <Route path="/signup" element={<RegistrationPage />} />
         <Route path="/recruiter/login" element={<RecruiterLoginPage />} />
         <Route path="/recruiter/register" element={<RecruiterRegistration />} />
+
+        <Route path="/profile" element={<ProfileManagement />} />
+        <Route path="/recruiter/profile" element={<RecruiterProfileManagement />} />
       </Routes>
     </BrowserRouter>
   );

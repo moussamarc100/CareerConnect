@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./RecruiterLoginPage.css";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 function RecruiterLoginPage() {
   const [formData, setFormData] = useState({
@@ -10,6 +10,7 @@ function RecruiterLoginPage() {
 
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+    const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -46,7 +47,9 @@ function RecruiterLoginPage() {
     return;
   }
 
-  window.alert("Logged in successfully!");
+  //window.alert("Logged in successfully!");
+  navigate("/recruiter/profile");
+
 } catch (error) {
   setErrorMessage("Could not reach the server. Please try again.");
 } finally {

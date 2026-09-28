@@ -1,5 +1,6 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ProfileManagement.css';
 
 // Mirrors what GET /api/profile returns for an "employee" account.

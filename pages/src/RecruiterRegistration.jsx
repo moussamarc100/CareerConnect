@@ -164,6 +164,9 @@ function RecruiterRegistration() {
           <p className="rec-register-footer">
             Already have a recruiter account? <Link to="/recruiter/login">Log in</Link>
           </p>
+          <p className="SAME-CLASS-AS-ABOVE">
+            Looking for a job? <Link to="/signup">Create a job seeker account</Link>
+          </p>
         </div>
       </div>
 

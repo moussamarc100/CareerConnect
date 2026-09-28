@@ -103,6 +103,9 @@ function RecruiterLoginPage() {
           <p className="rec-login-footer-secondary">
             Looking for a job instead? <Link to="/login">Job seeker login</Link>
           </p>
+          <p className="SAME-CLASS-AS-ABOVE">
+            Looking for a job? <Link to="/login">Log in here</Link>
+          </p>
         </div>
       </div>
 

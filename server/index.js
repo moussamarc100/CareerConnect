@@ -24,6 +24,10 @@ app.use(
 const authRoutes = require("./routes/auth");
 app.use("/api/auth", authRoutes);
 
+// Upload and view the logged-in user's resume.
+const resumeRoutes = require("./routes/resume");
+app.use("/api/profile/resume", resumeRoutes);
+
 // View and edit the logged-in user's profile.
 const profileRoutes = require("./routes/profile");
 app.use("/api/profile", profileRoutes);

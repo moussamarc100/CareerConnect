@@ -8,7 +8,7 @@ Job seekers often track opportunities, resumes, and application updates across s
 
 ## Current status
 
-Repository setup only. Application development has not started. The team must confirm the technology stack, responsibilities, and sprint dates.
+Sprint 1 in progress. The technology stack is confirmed. The Express backend, JSON data storage, and signup/login are implemented; profile pages and resume upload are in progress.
 
 ## Proposed features
 
@@ -38,11 +38,21 @@ Proposed demo: registration/login and saved profile management, subject to team 
 
 ## Team and technologies
 
-Five team members: names, GitHub usernames, and responsibilities to be added by the team. Technologies are not yet selected.
+Team members:
+- Marc Moussa 
+- Wiame Essalahia 
+- Harsh Shewraj 
+- Yasmeen Shelkh
+- Chaymae Yartaoui 
+
+Technologies: React (frontend), Node.js with Express (backend), JSON files (data storage). Passwords are hashed with Argon2id.
 
 ## Getting started
 
-Clone this repository using GitHub Desktop or Git. There is no runnable application yet; installation, configuration, and test commands will be added with the implementation.
+1. Clone the repository.
+2. Backend: cd server, npm install, node index.js
+3. Frontend: cd client, npm install, npm run dev
+4. Tests: node server/utils/tests/database.test.js
 
 ## Proposed repository organization
 
@@ -69,7 +79,8 @@ This initial README was drafted with AI assistance and requires team review. Rec
 
 ### Team-Generated User Stories and Features
 
-Pending the team's own brainstorming session. No AI-generated suggestions are presented here as team-originated ideas.
+The team's own user stories (US-11 to US-15) and the AI-generated ones (US-01 to US-10) are all documented as GitHub Issues in this repository (see the Issues tab). Each issue includes the story, acceptance criteria, and tasks, and is labeled "user-story".
+US-01 to US-10 were generated with AI and logged in each member's AI log. US-11 to US-15 were written by the team based on features we discussed and decided together.
 
 ## Repository
 

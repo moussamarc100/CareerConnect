@@ -8,7 +8,7 @@ Job seekers often track opportunities, resumes, and application updates across s
 
 ## Current status
 
-Sprint 1 in progress. The technology stack is confirmed. The Express backend, JSON data storage, and signup/login are implemented; profile pages and resume upload are in progress.
+Sprint 1 is complete. The technology stack is confirmed. The Express backend, JSON data storage, signup/login for employee and employer accounts, profile pages, and resume upload are implemented and tested.
 
 ## Proposed features
 
@@ -23,7 +23,7 @@ Sprint 1 in progress. The technology stack is confirmed. The Express backend, JS
 
 ## Sprint 1
 
-Proposed demo: registration/login and saved profile management, subject to team agreement.
+Demo: registration/login, profile management, and resume upload.
 
 - [ ] Add all five team members as collaborators.
 - [ ] Confirm technologies and document how to run the application.

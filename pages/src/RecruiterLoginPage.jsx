@@ -48,7 +48,7 @@ function RecruiterLoginPage() {
   }
 
   //window.alert("Logged in successfully!");
-  navigate(result.user.role === "employer" ? "/recruiter/profile" : "/profile");
+  navigate("/recruiter/profile");
 
 } catch (error) {
   setErrorMessage("Could not reach the server. Please try again.");

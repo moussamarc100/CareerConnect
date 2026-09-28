@@ -51,17 +51,15 @@ Technologies: React (frontend), Node.js with Express (backend), JSON files (data
 
 1. Clone the repository.
 2. Backend: cd server, npm install, node index.js
-3. Frontend: cd client, npm install, npm run dev
+3. Frontend: cd career-connect, npm install, npm run dev
 4. Tests: node server/utils/tests/database.test.js
 
-## Proposed repository organization
+## Repository organization
 
-- `src/`: application source code.
-- `tests/`: automated tests.
-- `docs/`: requirements, architecture, team workflow, and contribution records.
-- `minutes/`: meeting attendance, decisions, and action items.
-- `AI_Log/<member-name>/`: each member's AI evidence and sprint PDF reports.
-- `sprints/sprint-1/`: sprint plan, work-plan table, and deliverables.
+* `career-connect/`: React frontend application.
+* `pages/`: frontend pages.
+* `server/`: Express backend. Includes `utils/` for the JSON storage functions and `data/` for the JSON data files.
+* `AI_Log/<member-name>/`: each member's AI evidence and sprint PDF reports.
 
 These folders will be added as their first files are created.
 
@@ -79,8 +77,15 @@ This initial README was drafted with AI assistance and requires team review. Rec
 
 ### Team-Generated User Stories and Features
 
-The team's own user stories (US-11 to US-15) and the AI-generated ones (US-01 to US-10) are all documented as GitHub Issues in this repository (see the Issues tab). Each issue includes the story, acceptance criteria, and tasks, and is labeled "user-story".
-US-01 to US-10 were generated with AI and logged in each member's AI log. US-11 to US-15 were written by the team based on features we discussed and decided together.
+The full stories, acceptance criteria and tasks are documented as GitHub Issues (see the Issues tab, label "team-generated").
+
+* US-11: Private notes on applications. Keeps contact names and interview questions in one place instead of several tools.
+* US-12: Follow-up reminders for unanswered applications. Helps job seekers follow up on applications that never got a reply.
+* US-13: Multiple named resumes. Lets job seekers tailor their resume to each job.
+* US-14: Shortlist and private notes for candidates. Helps recruiters compare applicants when a job receives many applications.
+* US-15: Withdraw an application. Gives users control over applications sent by mistake and saves recruiters' time.
+
+The user stories US-01 to US-10 were generated with AI and are kept separate (label "ai-generated").
 
 ## Repository
 

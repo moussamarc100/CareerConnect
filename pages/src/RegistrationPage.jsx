@@ -146,6 +146,9 @@ function RegistrationPage() {
           <p className="register-footer">
             Already have an account? <Link to="/login">Log in</Link>
           </p>
+          <p className="register-footer">
+            Hiring? <Link to="/recruiter/register">Create a recruiter account</Link>
+          </p>
         </div>
       </div>
 

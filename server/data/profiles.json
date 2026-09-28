@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "phone": "123123123123",
+    "location": "in the zone rn",
+    "headline": "always head of line",
+    "bio": "professionally really professional but sometimes even more professional.",
+    "skills": [
+      "Node.js"
+    ],
+    "education": "gangam style school of business",
+    "experience": "lots , wbu",
+    "linkedinUrl": "https://google.mu",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "updatedAt": "2026-09-28T04:14:26.393Z"
+  }
+]

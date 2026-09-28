@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Modernized CareerConnect Design System
+   CareerConnect Design (shared base — to RecruiterProfileManagement.css)
    ========================================================================== */
 
 :root {
@@ -421,4 +421,18 @@ body {
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+/* Validation error shown under a field */
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #b00020;
+}
+
+/* Read-only email look */
+.input-group input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
 }

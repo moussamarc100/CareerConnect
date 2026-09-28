@@ -1,33 +1,95 @@
-import React, { useState, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './ProfileManagement.css';
 
+// Mirrors what GET /api/profile returns for an "employee" account.
 interface UserProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
+  fullName: string;
+  email: string; // read-only: the server refuses edits to email
   phone: string;
   location: string;
   headline: string;
   bio: string;
+  skills: string[];
+  education: string;
+  experience: string;
+  linkedinUrl: string;
+}
+
+const EMPTY_PROFILE: UserProfile = {
+  fullName: '',
+  email: '',
+  phone: '',
+  location: '',
+  headline: '',
+  bio: '',
+  skills: [],
+  education: '',
+  experience: '',
+  linkedinUrl: '',
+};
+
+// Turns whatever the server sent into a complete profile (missing fields become empty).
+function normalizeProfile(data: Partial<UserProfile>): UserProfile {
+  return {
+    ...EMPTY_PROFILE,
+    ...data,
+    skills: Array.isArray(data.skills) ? data.skills : [],
+  };
 }
 
 const ProfileManagement: React.FC = () => {
-  const [profile, setProfile] = useState<UserProfile>({
-    firstName: 'Harsh',
-    lastName: 'Varma Shewraj',
-    email: 'harsh.vs@example.com',
-    phone: '(514) 555-0199',
-    location: 'Montreal, QC',
-    headline: 'Software Engineering Student',
-    bio: 'Software engineering student with internship experience, currently seeking summer opportunities.'
-  });
+  const navigate = useNavigate();
 
+  const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
+  const [savedProfile, setSavedProfile] = useState<UserProfile>(EMPTY_PROFILE); // for Cancel
+  const [skillsText, setSkillsText] = useState(''); // "React, Node, SQL" while typing
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Load the logged-in user's profile once, when the page opens.
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const response = await fetch('/api/profile', { credentials: 'same-origin' });
+
+        // Not logged in (or session expired) -> back to the login page.
+        if (response.status === 401) {
+          navigate('/login');
+          return;
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          setLoadError(result.message || 'Could not load your profile.');
+          return;
+        }
+
+        const loaded = normalizeProfile(result.profile);
+        setProfile(loaded);
+        setSavedProfile(loaded);
+        setSkillsText(loaded.skills.join(', '));
+      } catch {
+        setLoadError('Could not reach the server. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, [navigate]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setProfile(prev => ({ ...prev, [name]: value }));
+    setSaveMessage('');
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -36,14 +98,91 @@ const ProfileManagement: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleCancel = () => {
+    setProfile(savedProfile);
+    setSkillsText(savedProfile.skills.join(', '));
+    setFieldErrors({});
+    setSaveError('');
+    setSaveMessage('');
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setTimeout(() => {
+    setSaveError('');
+    setSaveMessage('');
+    setFieldErrors({});
+
+    // Only send the fields the server allows us to edit (never email/id/role).
+    const payload = {
+      fullName: profile.fullName,
+      phone: profile.phone,
+      location: profile.location,
+      headline: profile.headline,
+      bio: profile.bio,
+      education: profile.education,
+      experience: profile.experience,
+      linkedinUrl: profile.linkedinUrl,
+      skills: skillsText
+        .split(',')
+        .map(skill => skill.trim())
+        .filter(Boolean),
+    };
+
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+
+      if (response.status === 401) {
+        navigate('/login');
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setSaveError(result.message || 'Could not save your profile.');
+        setFieldErrors(result.errors || {});
+        return;
+      }
+
+      const updated = normalizeProfile(result.profile);
+      setProfile(updated);
+      setSavedProfile(updated);
+      setSkillsText(updated.skills.join(', '));
+      setSaveMessage('Profile saved successfully!');
+    } catch {
+      setSaveError('Could not reach the server. Please try again.');
+    } finally {
       setIsSaving(false);
-      alert('Profile details and resume updated successfully!');
-    }, 600);
+    }
   };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    navigate('/login');
+  };
+
+  // Initials for the avatar, safe even if the name is short or empty.
+  const initials =
+    profile.fullName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || '?';
+
+  if (isLoading) {
+    return <div style={{ padding: '2rem' }}>Loading your profile...</div>;
+  }
+
+  if (loadError) {
+    return <div style={{ padding: '2rem', color: '#b00020' }}>{loadError}</div>;
+  }
 
   return (
     <div className="softqa-split-container">
@@ -57,10 +196,10 @@ const ProfileManagement: React.FC = () => {
         <div className="sidebar-content">
           <div className="user-badge">
             <div className="user-avatar">
-              {profile.firstName[0]}{profile.lastName[0]}
+              {initials}
             </div>
             <div className="user-details">
-              <h3>{profile.firstName} {profile.lastName}</h3>
+              <h3>{profile.fullName}</h3>
               <p>{profile.headline}</p>
             </div>
           </div>
@@ -82,6 +221,9 @@ const ProfileManagement: React.FC = () => {
         </div>
 
         <div className="sidebar-footer">
+          <button type="button" className="btn-secondary" onClick={handleLogout} style={{ marginBottom: '0.75rem', width: '100%' }}>
+            Log out
+          </button>
           <p>© 2026 CareerConnect</p>
         </div>
       </aside>
@@ -104,27 +246,16 @@ const ProfileManagement: React.FC = () => {
 
               <div className="form-grid">
                 <div className="input-group">
-                  <label htmlFor="firstName">First Name</label>
+                  <label htmlFor="fullName">Full Name</label>
                   <input
                     type="text"
-                    id="firstName"
-                    name="firstName"
-                    value={profile.firstName}
+                    id="fullName"
+                    name="fullName"
+                    value={profile.fullName}
                     onChange={handleInputChange}
                     required
                   />
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="lastName">Last Name</label>
-                  <input
-                    type="text"
-                    id="lastName"
-                    name="lastName"
-                    value={profile.lastName}
-                    onChange={handleInputChange}
-                    required
-                  />
+                  {fieldErrors.fullName && <span className="field-error">{fieldErrors.fullName}</span>}
                 </div>
 
                 <div className="input-group">
@@ -134,8 +265,9 @@ const ProfileManagement: React.FC = () => {
                     id="email"
                     name="email"
                     value={profile.email}
-                    onChange={handleInputChange}
-                    required
+                    readOnly
+                    disabled
+                    title="Email cannot be changed"
                   />
                 </div>
 
@@ -148,6 +280,7 @@ const ProfileManagement: React.FC = () => {
                     value={profile.phone}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
                 </div>
 
                 <div className="input-group">
@@ -159,6 +292,7 @@ const ProfileManagement: React.FC = () => {
                     value={profile.location}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.location && <span className="field-error">{fieldErrors.location}</span>}
                 </div>
 
                 <div className="input-group">
@@ -170,6 +304,7 @@ const ProfileManagement: React.FC = () => {
                     value={profile.headline}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.headline && <span className="field-error">{fieldErrors.headline}</span>}
                 </div>
               </div>
 
@@ -182,6 +317,57 @@ const ProfileManagement: React.FC = () => {
                   value={profile.bio}
                   onChange={handleInputChange}
                 />
+                {fieldErrors.bio && <span className="field-error">{fieldErrors.bio}</span>}
+              </div>
+
+              <div className="input-group full-width">
+                <label htmlFor="linkedinUrl">LinkedIn URL</label>
+                <input
+                  type="url"
+                  id="linkedinUrl"
+                  name="linkedinUrl"
+                  placeholder="https://www.linkedin.com/in/your-name"
+                  value={profile.linkedinUrl}
+                  onChange={handleInputChange}
+                />
+                {fieldErrors.linkedinUrl && <span className="field-error">{fieldErrors.linkedinUrl}</span>}
+              </div>
+
+              <div className="input-group full-width">
+                <label htmlFor="skills">Skills (comma-separated)</label>
+                <input
+                  type="text"
+                  id="skills"
+                  name="skills"
+                  placeholder="React, Node.js, SQL"
+                  value={skillsText}
+                  onChange={e => { setSkillsText(e.target.value); setSaveMessage(''); }}
+                />
+                {fieldErrors.skills && <span className="field-error">{fieldErrors.skills}</span>}
+              </div>
+
+              <div className="input-group full-width">
+                <label htmlFor="education">Education</label>
+                <textarea
+                  id="education"
+                  name="education"
+                  rows={2}
+                  value={profile.education}
+                  onChange={handleInputChange}
+                />
+                {fieldErrors.education && <span className="field-error">{fieldErrors.education}</span>}
+              </div>
+
+              <div className="input-group full-width">
+                <label htmlFor="experience">Experience</label>
+                <textarea
+                  id="experience"
+                  name="experience"
+                  rows={4}
+                  value={profile.experience}
+                  onChange={handleInputChange}
+                />
+                {fieldErrors.experience && <span className="field-error">{fieldErrors.experience}</span>}
               </div>
             </section>
 
@@ -233,8 +419,11 @@ const ProfileManagement: React.FC = () => {
             </section>
 
             {/* Actions Bar */}
+            {saveMessage && <p style={{ color: '#1a7f37', margin: '0 0 0.5rem' }}>{saveMessage}</p>}
+            {saveError && <p style={{ color: '#b00020', margin: '0 0 0.5rem' }}>{saveError}</p>}
+
             <div className="form-actions">
-              <button type="button" className="btn-secondary">Cancel</button>
+              <button type="button" className="btn-secondary" onClick={handleCancel}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={isSaving}>
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </button>

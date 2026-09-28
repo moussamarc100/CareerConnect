@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "fullName": "ahhahahaha",
+    "email": "admin@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$U9kN18rn2xFLGyZfP1KZlA$s3XLyi2xx3SiVCZFi8gdjzx4rm710OwSg4oRpsLNPt8",
+    "role": "employee"
+  }
+]

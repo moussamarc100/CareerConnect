@@ -56,7 +56,7 @@ Technologies: React (frontend), Node.js with Express (backend), JSON files (data
 
 ## Repository organization
 
-* `career-connect/`: React frontend application.
+* `career-connect/`: React frontend application. (old prototype)
 * `pages/`: frontend pages.
 * `server/`: Express backend. Includes `utils/` for the JSON storage functions and `data/` for the JSON data files.
 * `AI_Log/<member-name>/`: each member's AI evidence and sprint PDF reports.

@@ -1,32 +1,95 @@
-import React, { useState, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './RecruiterProfileManagement.css';
 
+
 interface RecruiterProfile {
-  firstName: string;
-  lastName: string;
-  email: string;
+  fullName: string;
+  email: string; // read-only: the server refuses edits to email
   phone: string;
   jobTitle: string;
   companyName: string;
-  companyWebsite: string;
+  website: string;
   industry: string;
   companySize: string;
-  companyBio: string;
+  description: string;
 }
 
+const EMPTY_PROFILE: RecruiterProfile = {
+  fullName: '',
+  email: '',
+  phone: '',
+  jobTitle: '',
+  companyName: '',
+  website: '',
+  industry: '',
+  companySize: '',
+  description: '',
+};
+
+// Turns whatever the server sent into a complete profile (missing fields become empty).
+function normalizeProfile(data: Partial<RecruiterProfile>): RecruiterProfile {
+  return { ...EMPTY_PROFILE, ...data };
+}
+
+const COMPANY_SIZES = [
+  '1-10 employees',
+  '11-50 employees',
+  '51-200 employees',
+  '201-500 employees',
+  '500+ employees',
+];
+
 const RecruiterProfileManagement: React.FC = () => {
-  const [profile, setProfile] = useState<RecruiterProfile>({
-    firstName: 'Amina',
-    lastName: 'Khoury',
-    email: 'amina.khoury@example.com',
-    phone: '(514) 555-0142',
-    jobTitle: 'Technical Recruiter',
-    companyName: 'NovaTech Solutions',
-    companyWebsite: 'https://novatechsolutions.com',
-    industry: 'Software & IT Services',
-    companySize: '51-200 employees',
-    companyBio: 'NovaTech Solutions builds cloud infrastructure tools for mid-market enterprises. We hire year-round for engineering and product roles.'
-  });
+  const navigate = useNavigate();
+
+  const [profile, setProfile] = useState<RecruiterProfile>(EMPTY_PROFILE);
+  const [savedProfile, setSavedProfile] = useState<RecruiterProfile>(EMPTY_PROFILE); // for Cancel
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Load the logged-in recruiter's profile once, when the page opens.
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const response = await fetch('/api/profile', { credentials: 'same-origin' });
+
+        // Not logged in (or session expired) -> back to the recruiter login page.
+        if (response.status === 401) {
+          navigate('/recruiter/login');
+          return;
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          setLoadError(result.message || 'Could not load your profile.');
+          return;
+        }
+
+        // A job seeker landed here -> send them to their own profile page.
+        if (result.profile.role !== 'employer') {
+          navigate('/profile');
+          return;
+        }
+
+        const loaded = normalizeProfile(result.profile);
+        setProfile(loaded);
+        setSavedProfile(loaded);
+      } catch {
+        setLoadError('Could not reach the server. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, [navigate]);
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -35,6 +98,7 @@ const RecruiterProfileManagement: React.FC = () => {
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setProfile(prev => ({ ...prev, [name]: value }));
+    setSaveMessage('');
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -51,14 +115,85 @@ const RecruiterProfileManagement: React.FC = () => {
     setLogoPreview(null);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleCancel = () => {
+    setProfile(savedProfile);
+    setFieldErrors({});
+    setSaveError('');
+    setSaveMessage('');
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setTimeout(() => {
+    setSaveError('');
+    setSaveMessage('');
+    setFieldErrors({});
+
+    // Only send the fields the server allows us to edit (never email/id/role).
+    const payload = {
+      fullName: profile.fullName,
+      phone: profile.phone,
+      jobTitle: profile.jobTitle,
+      companyName: profile.companyName,
+      website: profile.website,
+      industry: profile.industry,
+      companySize: profile.companySize,
+      description: profile.description,
+    };
+
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+
+      if (response.status === 401) {
+        navigate('/recruiter/login');
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setSaveError(result.message || 'Could not save your profile.');
+        setFieldErrors(result.errors || {});
+        return;
+      }
+
+      const updated = normalizeProfile(result.profile);
+      setProfile(updated);
+      setSavedProfile(updated);
+      setSaveMessage('Profile saved successfully!');
+    } catch {
+      setSaveError('Could not reach the server. Please try again.');
+    } finally {
       setIsSaving(false);
-      alert('Recruiter profile and company details updated successfully!');
-    }, 600);
+    }
   };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    navigate('/recruiter/login');
+  };
+
+  // Initials for the avatar, safe even if the name is short or empty.
+  const initials =
+    profile.fullName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || '?';
+
+  if (isLoading) {
+    return <div style={{ padding: '2rem' }}>Loading your profile...</div>;
+  }
+
+  if (loadError) {
+    return <div style={{ padding: '2rem', color: '#b00020' }}>{loadError}</div>;
+  }
 
   return (
     <div className="softqa-split-container">
@@ -72,11 +207,11 @@ const RecruiterProfileManagement: React.FC = () => {
         <div className="sidebar-content">
           <div className="user-badge">
             <div className="user-avatar">
-              {profile.firstName[0]}{profile.lastName[0]}
+              {initials}
             </div>
             <div className="user-details">
-              <h3>{profile.firstName} {profile.lastName}</h3>
-              <p>{profile.jobTitle} · {profile.companyName}</p>
+              <h3>{profile.fullName}</h3>
+              <p>{[profile.jobTitle, profile.companyName].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
 
@@ -103,6 +238,9 @@ const RecruiterProfileManagement: React.FC = () => {
         </div>
 
         <div className="sidebar-footer">
+          <button type="button" className="btn-secondary" onClick={handleLogout} style={{ marginBottom: '0.75rem', width: '100%' }}>
+            Log out
+          </button>
           <p>© 2026 CareerConnect</p>
         </div>
       </aside>
@@ -125,27 +263,16 @@ const RecruiterProfileManagement: React.FC = () => {
 
               <div className="form-grid">
                 <div className="input-group">
-                  <label htmlFor="firstName">First Name</label>
+                  <label htmlFor="fullName">Full Name</label>
                   <input
                     type="text"
-                    id="firstName"
-                    name="firstName"
-                    value={profile.firstName}
+                    id="fullName"
+                    name="fullName"
+                    value={profile.fullName}
                     onChange={handleInputChange}
                     required
                   />
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="lastName">Last Name</label>
-                  <input
-                    type="text"
-                    id="lastName"
-                    name="lastName"
-                    value={profile.lastName}
-                    onChange={handleInputChange}
-                    required
-                  />
+                  {fieldErrors.fullName && <span className="field-error">{fieldErrors.fullName}</span>}
                 </div>
 
                 <div className="input-group">
@@ -155,8 +282,9 @@ const RecruiterProfileManagement: React.FC = () => {
                     id="email"
                     name="email"
                     value={profile.email}
-                    onChange={handleInputChange}
-                    required
+                    readOnly
+                    disabled
+                    title="Email cannot be changed"
                   />
                 </div>
 
@@ -169,6 +297,7 @@ const RecruiterProfileManagement: React.FC = () => {
                     value={profile.phone}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
                 </div>
 
                 <div className="input-group full-width">
@@ -180,6 +309,7 @@ const RecruiterProfileManagement: React.FC = () => {
                     value={profile.jobTitle}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.jobTitle && <span className="field-error">{fieldErrors.jobTitle}</span>}
                 </div>
               </div>
             </section>
@@ -202,17 +332,19 @@ const RecruiterProfileManagement: React.FC = () => {
                     onChange={handleInputChange}
                     required
                   />
+                  {fieldErrors.companyName && <span className="field-error">{fieldErrors.companyName}</span>}
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="companyWebsite">Company Website</label>
+                  <label htmlFor="website">Company Website</label>
                   <input
                     type="url"
-                    id="companyWebsite"
-                    name="companyWebsite"
-                    value={profile.companyWebsite}
+                    id="website"
+                    name="website"
+                    value={profile.website}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.website && <span className="field-error">{fieldErrors.website}</span>}
                 </div>
 
                 <div className="input-group">
@@ -224,6 +356,7 @@ const RecruiterProfileManagement: React.FC = () => {
                     value={profile.industry}
                     onChange={handleInputChange}
                   />
+                  {fieldErrors.industry && <span className="field-error">{fieldErrors.industry}</span>}
                 </div>
 
                 <div className="input-group">
@@ -234,24 +367,25 @@ const RecruiterProfileManagement: React.FC = () => {
                     value={profile.companySize}
                     onChange={handleInputChange}
                   >
-                    <option value="1-10 employees">1-10 employees</option>
-                    <option value="11-50 employees">11-50 employees</option>
-                    <option value="51-200 employees">51-200 employees</option>
-                    <option value="201-500 employees">201-500 employees</option>
-                    <option value="500+ employees">500+ employees</option>
+                    <option value="">Select size</option>
+                    {COMPANY_SIZES.map(size => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
               <div className="input-group full-width">
-                <label htmlFor="companyBio">Company Overview</label>
+                <label htmlFor="description">Company Overview</label>
                 <textarea
-                  id="companyBio"
-                  name="companyBio"
+                  id="description"
+                  name="description"
                   rows={3}
-                  value={profile.companyBio}
+                  value={profile.description}
                   onChange={handleInputChange}
                 />
+                  {fieldErrors.description && <span className="field-error">{fieldErrors.description}</span>}
+                  {fieldErrors.companySize && <span className="field-error">{fieldErrors.companySize}</span>}
               </div>
             </section>
 
@@ -307,8 +441,11 @@ const RecruiterProfileManagement: React.FC = () => {
             </section>
 
             {/* Actions Bar */}
+            {saveMessage && <p style={{ color: '#1a7f37', margin: '0 0 0.5rem' }}>{saveMessage}</p>}
+            {saveError && <p style={{ color: '#b00020', margin: '0 0 0.5rem' }}>{saveError}</p>}
+
             <div className="form-actions">
-              <button type="button" className="btn-secondary">Cancel</button>
+              <button type="button" className="btn-secondary" onClick={handleCancel}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={isSaving}>
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </button>

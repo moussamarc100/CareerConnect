@@ -1,9 +1,17 @@
 [
   {
     "id": "c0447c78-0d0d-486e-9012-db6937d90c1c",
-    "fullName": "ahhahahaha",
+    "fullName": "MR LOVALOVA MR BOMBASTIC",
     "email": "admin@gmail.com",
     "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$U9kN18rn2xFLGyZfP1KZlA$s3XLyi2xx3SiVCZFi8gdjzx4rm710OwSg4oRpsLNPt8",
     "role": "employee"
+  },
+  {
+    "id": "861372e8-40ca-48dc-94fb-7d18d03dc163",
+    "fullName": "Janister Lopez",
+    "email": "admin2@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$4t3fwKLbSWnzMoN8595MnQ$5fQp41u/pv6Wr/pz8qPEYPgQAp43cyDVPP74Tg//2Dg",
+    "role": "employer",
+    "companyName": "INcorporate"
   }
 ]

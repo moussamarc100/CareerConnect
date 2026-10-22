@@ -5,5 +5,19 @@
     "email": "admin@gmail.com",
     "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$U9kN18rn2xFLGyZfP1KZlA$s3XLyi2xx3SiVCZFi8gdjzx4rm710OwSg4oRpsLNPt8",
     "role": "employee"
+  },
+  {
+    "id": "4e5cc15b-b45a-43e4-8d26-889bc9081677",
+    "fullName": "Jane Doe",
+    "email": "janedoe@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$YbClo0dfH7qUGyY8vyy3dw$ovLaRx+hGmhS7JpUf05h+x4KmR5/muBpY/m4zyqnnTs",
+    "role": "employee"
+  },
+  {
+    "id": "8774d348-9170-417f-9a42-9ac91a387d8b",
+    "fullName": "chaymae",
+    "email": "chaymae@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$EM6g5FgCmio1PKcVHOb0LQ$Y3YjQpvnqpF2LaG3XinUcU1qWoiy7OBBtvJjbc7gBeg",
+    "role": "employee"
   }
 ]

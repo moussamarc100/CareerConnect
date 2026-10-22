@@ -1,1 +1,50 @@
-[]
+[
+    {
+        "id": "job-1",
+        "recruiterId": "test",
+        "title": "Junior Web Developer",
+        "company": "Acme Tech",
+        "location": "Montreal",
+        "type": "Full-time",
+        "salaryRange": { "min": 50000, "max": 65000 },
+        "description": "Build React interfaces for our web platform.",
+        "deadline": "2026-12-01",
+        "status": "open"
+    },
+    {
+        "id": "job-2",
+        "recruiterId": "test",
+        "title": "Data Analyst Intern",
+        "company": "Northwind",
+        "location": "Toronto",
+        "type": "Internship",
+        "salaryRange": { "min": 30000, "max": 40000 },
+        "description": "Analyze data and build dashboards with Python.",
+        "deadline": "2026-12-01",
+        "status": "open"
+    },
+    {
+        "id": "job-3",
+        "recruiterId": "test",
+        "title": "Backend Developer",
+        "company": "Acme Tech",
+        "location": "Remote",
+        "type": "Full-time",
+        "salaryRange": { "min": 70000, "max": 90000 },
+        "description": "Design Node.js and Express APIs.",
+        "deadline": "2026-12-01",
+        "status": "open"
+    },
+    {
+        "id": "job-4",
+        "recruiterId": "test",
+        "title": "QA Tester",
+        "company": "Northwind",
+        "location": "Montreal",
+        "type": "Part-time",
+        "salaryRange": { "min": 35000, "max": 45000 },
+        "description": "Test web features before release.",
+        "deadline": "2026-12-01",
+        "status": "closed"
+    }
+]

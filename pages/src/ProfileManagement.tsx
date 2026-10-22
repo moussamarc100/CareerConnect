@@ -1,5 +1,5 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ProfileManagement.css';
 
@@ -218,6 +218,13 @@ const ProfileManagement: React.FC = () => {
               </svg>
               <span>Resume Upload</span>
             </a>
+              <Link to="/applications" className="nav-item">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+                <span>My Applications</span>
+              </Link>
+
           </nav>
         </div>
 

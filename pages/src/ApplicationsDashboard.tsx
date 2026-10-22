@@ -1,0 +1,250 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+// Same look as the profile pages: sidebar, cards and buttons come from ProfileManagement.css.
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
+import './ProfileManagement.css';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
+import './ApplicationsDashboard.css';
+import StatusBadge from './StatusBadge';
+import StatusSummary from './StatusSummary';
+import { APPLICATION_STATUSES, Application, StatusFilter } from './applicationStatus';
+
+// Only what the sidebar badge needs from GET /api/profile.
+interface SidebarProfile {
+  fullName: string;
+  headline: string;
+  role: string;
+}
+
+const EMPTY_SIDEBAR_PROFILE: SidebarProfile = { fullName: '', headline: '', role: '' };
+
+// "Oct 18, 2026" (falls back to the raw text if the date can't be read).
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value || '—';
+  }
+  return date.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+const ApplicationsDashboard: React.FC = () => {
+  const navigate = useNavigate();
+
+  const [profile, setProfile] = useState<SidebarProfile>(EMPTY_SIDEBAR_PROFILE);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // Load the logged-in job seeker's applications once, when the page opens.
+  useEffect(() => {
+    async function loadDashboard() {
+      try {
+        const [profileResponse, applicationsResponse] = await Promise.all([
+          fetch('/api/profile', { credentials: 'same-origin' }),
+          fetch('/api/applications/me', { credentials: 'same-origin' }),
+        ]);
+
+        // Not logged in (or session expired) -> back to the login page.
+        if (profileResponse.status === 401 || applicationsResponse.status === 401) {
+          navigate('/login');
+          return;
+        }
+
+        const profileResult = await profileResponse.json();
+
+        // A recruiter landed here -> send them to their own profile page.
+        if (profileResponse.ok && profileResult.profile.role === 'employer') {
+          navigate('/recruiter/profile');
+          return;
+        }
+
+        const applicationsResult = await applicationsResponse.json();
+
+        if (!applicationsResponse.ok) {
+          setLoadError(applicationsResult.message || 'Could not load your applications.');
+          return;
+        }
+
+        if (profileResponse.ok) {
+          setProfile({ ...EMPTY_SIDEBAR_PROFILE, ...profileResult.profile });
+        }
+        setApplications(applicationsResult.applications);
+      } catch {
+        setLoadError('Could not reach the server. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadDashboard();
+  }, [navigate]);
+
+  // How many applications have each status (always counted over the full list).
+  const counts = useMemo(() => {
+    const result = { All: applications.length } as Record<StatusFilter, number>;
+    APPLICATION_STATUSES.forEach(status => {
+      result[status] = applications.filter(application => application.status === status).length;
+    });
+    return result;
+  }, [applications]);
+
+  const visibleApplications = useMemo(
+    () =>
+      statusFilter === 'All'
+        ? applications
+        : applications.filter(application => application.status === statusFilter),
+    [applications, statusFilter]
+  );
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    navigate('/login');
+  };
+
+  // Initials for the avatar, safe even if the name is short or empty.
+  const initials =
+    profile.fullName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || '?';
+
+  if (isLoading) {
+    return <div style={{ padding: '2rem' }}>Loading your applications...</div>;
+  }
+
+  if (loadError) {
+    return <div style={{ padding: '2rem', color: '#b00020' }}>{loadError}</div>;
+  }
+
+  return (
+    <div className="softqa-split-container">
+      {/* Left Navigation / Sidebar Panel */}
+      <aside className="softqa-sidebar">
+        <div className="brand-header">
+          <div className="brand-icon">{`{...}`}</div>
+          <span className="brand-name">CareerConnect</span>
+        </div>
+
+        <div className="sidebar-content">
+          <div className="user-badge">
+            <div className="user-avatar">
+              {initials}
+            </div>
+            <div className="user-details">
+              <h3>{profile.fullName}</h3>
+              <p>{profile.headline}</p>
+            </div>
+          </div>
+
+          <nav className="sidebar-nav">
+            <Link to="/profile" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              <span>Profile Info</span>
+            </Link>
+            <Link to="/jobs" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span>Find Jobs</span>
+            </Link>
+            <Link to="/applications" className="nav-item active">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              <span>My Applications</span>
+            </Link>
+          </nav>
+        </div>
+
+        <div className="sidebar-footer">
+          <button type="button" className="btn-secondary" onClick={handleLogout} style={{ marginBottom: '0.75rem', width: '100%' }}>
+            Log out
+          </button>
+          <p>© 2026 CareerConnect</p>
+        </div>
+      </aside>
+
+      {/* Right Main Content Pane */}
+      <main className="softqa-main-content">
+        <div className="content-container">
+          <header className="main-header">
+            <h1>Application History</h1>
+            <p>Track every job you have applied to and see where each application stands.</p>
+          </header>
+
+          <div className="profile-form">
+            {/* Card 1: Status counts (also the status filter) */}
+            <section className="card-section">
+              <div className="card-header">
+                <h2>Status Overview</h2>
+                <p>Select a status to filter your applications.</p>
+              </div>
+
+              <StatusSummary
+                counts={counts}
+                activeFilter={statusFilter}
+                onSelect={setStatusFilter}
+              />
+            </section>
+
+            {/* Card 2: The applications list */}
+            <section className="card-section">
+              <div className="card-header">
+                <h2>{statusFilter === 'All' ? 'All Applications' : `${statusFilter} Applications`}</h2>
+                <p>
+                  Showing {visibleApplications.length} of {applications.length}{' '}
+                  {applications.length === 1 ? 'application' : 'applications'}.
+                </p>
+              </div>
+
+              {applications.length === 0 ? (
+                <div className="applications-empty">
+                  <p>You have not applied to any jobs yet.</p>
+                  <Link to="/jobs" className="btn-primary applications-empty-link">Find jobs</Link>
+                </div>
+              ) : visibleApplications.length === 0 ? (
+                <div className="applications-empty">
+                  <p>No applications with the status “{statusFilter}”.</p>
+                  <button type="button" className="btn-secondary" onClick={() => setStatusFilter('All')}>
+                    Show all applications
+                  </button>
+                </div>
+              ) : (
+                <div className="applications-table-wrap">
+                  <table className="applications-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Job Title</th>
+                        <th scope="col">Company</th>
+                        <th scope="col">Date Applied</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleApplications.map(application => (
+                        <tr key={application.id}>
+                          <td className="job-title-cell">{application.jobTitle}</td>
+                          <td className="muted-cell">{application.company || '—'}</td>
+                          <td className="muted-cell">{formatDate(application.appliedAt)}</td>
+                          <td><StatusBadge status={application.status} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default ApplicationsDashboard;

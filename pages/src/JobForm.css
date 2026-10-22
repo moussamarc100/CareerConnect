@@ -1,0 +1,84 @@
+.jf-page {
+  min-height: 100vh;
+  background: #0B1F3A;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 16px;
+  font-family: "Poppins", sans-serif;
+  box-sizing: border-box;
+}
+
+.jf-card {
+  background: #F7F9FC;
+  width: 100%;
+  max-width: 520px;
+  padding: 32px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.jf-card h1 {
+  color: #0B1F3A;
+  margin: 0 0 8px;
+}
+
+.jf-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #0B1F3A;
+  font-size: 14px;
+  font-weight: 500;
+  flex: 1;
+}
+
+.jf-card input,
+.jf-card select,
+.jf-card textarea {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.jf-row {
+  display: flex;
+  gap: 12px;
+}
+
+.jf-submit {
+  background: #2D6CDF;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.jf-submit:hover {
+  background: #2559b8;
+}
+
+.jf-cancel {
+  text-align: center;
+  color: #2D6CDF;
+  text-decoration: none;
+}
+
+.jf-error {
+  color: #c0392b;
+  margin: 0;
+}
+
+.jf-loading {
+  color: white;
+  padding: 40px;
+}

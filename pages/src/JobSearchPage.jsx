@@ -88,6 +88,8 @@ function JobSearchPage() {
           <nav className="sidebar-nav">
             <Link to="/profile" className="nav-item">My profile</Link>
             <Link to="/jobs" className="nav-item active">Find jobs</Link>
+            <Link to="/applications" className="nav-item">My applications</Link>
+
           </nav>
         </div>
       </aside>

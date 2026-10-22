@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "id": "app-1",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "jobId": "job-1",
+    "status": "Applied",
+    "appliedAt": "2026-10-18T14:05:00.000Z"
+  },
+  {
+    "id": "app-2",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "jobId": "job-2",
+    "status": "Interview",
+    "appliedAt": "2026-10-09T09:30:00.000Z"
+  },
+  {
+    "id": "app-3",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "jobId": "job-3",
+    "status": "Offered",
+    "appliedAt": "2026-09-28T16:45:00.000Z"
+  },
+  {
+    "id": "app-4",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "jobId": "job-4",
+    "status": "Rejected",
+    "appliedAt": "2026-09-15T11:10:00.000Z"
+  }
+]

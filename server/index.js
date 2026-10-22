@@ -32,6 +32,11 @@ app.use("/api/profile", profileRoutes);
 const jobRoutes = require("./routes/jobs");
 app.use("/api/jobs", jobRoutes);
 
+// A job seeker's application history (joined with the job postings).
+const applicationRoutes = require("./routes/applications");
+app.use("/api/applications", applicationRoutes);
+
+
 // Check whether the backend is running.
 app.get("/api/health", (req, res) => {
     res.json({ message: "CareerConnect backend is running" });

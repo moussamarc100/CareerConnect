@@ -452,3 +452,18 @@ body {
   }
 }
  
+.field-error {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: #b00020;
+}
+ 
+/* Read-only email look */
+.input-group input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+ 
+

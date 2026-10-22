@@ -84,6 +84,7 @@ const RULES = {
     employer: {
         fullName: text(100, { required: true }),
         companyName: text(120, { required: true }),
+        jobTitle: text(100),
         industry: text(80),
         companySize: text(20),
         location: text(100),

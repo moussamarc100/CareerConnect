@@ -28,6 +28,10 @@ app.use("/api/auth", authRoutes);
 const profileRoutes = require("./routes/profile");
 app.use("/api/profile", profileRoutes);
 
+// Search and filter job postings.
+const jobRoutes = require("./routes/jobs");
+app.use("/api/jobs", jobRoutes);
+
 // Check whether the backend is running.
 app.get("/api/health", (req, res) => {
     res.json({ message: "CareerConnect backend is running" });

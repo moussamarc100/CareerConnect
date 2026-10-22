@@ -1,5 +1,6 @@
 const express = require("express");
-const { readData } = require("../utils/database");
+const { randomUUID } = require("crypto");
+const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 
 const router = express.Router();
@@ -49,6 +50,131 @@ router.get("/", requireLogin, (req, res) => {
         console.error("Could not load jobs:", error.message);
         return res.status(500).json({ message: "Could not load job postings." });
     }
+});
+
+function getRecruiter(req) {
+    const users = readData("users");
+    const user = users.find((account) => account.id === req.session.userId);
+    return user && user.role === "employer" ? user : null;
+}
+
+function cleanJobFields(body) {
+    const { title, company, location, type, salaryRange, description, deadline } = body || {};
+
+    const texts = [title, company, location, type, description, deadline];
+    if (texts.some((text) => typeof text !== "string" || !text.trim())) {
+        return null;
+    }
+
+    if (!salaryRange || typeof salaryRange !== "object") {
+        return null;
+    }
+
+    const min = Number(salaryRange.min);
+    const max = Number(salaryRange.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) {
+        return null;
+    }
+
+    return {
+        title: title.trim(),
+        company: company.trim(),
+        location: location.trim(),
+        type: type.trim(),
+        salaryRange: { min, max },
+        description: description.trim(),
+        deadline: deadline.trim(),
+    };
+}
+
+router.get("/mine", requireLogin, (req, res) => {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: "Only recruiters can view their postings." });
+    }
+
+    const jobs = readData("jobs").filter((job) => job.recruiterId === recruiter.id);
+    return res.json({ jobs });
+});
+
+router.post("/", requireLogin, (req, res) => {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: "Only recruiters can create job postings." });
+    }
+
+    const cleanFields = cleanJobFields(req.body);
+    if (!cleanFields) {
+        return res.status(400).json({
+            message: "Please fill in all fields (salary max must be at least salary min).",
+        });
+    }
+
+    const newJob = {
+        id: randomUUID(),
+        recruiterId: recruiter.id,
+        ...cleanFields,
+        status: "open",
+    };
+
+    const jobs = readData("jobs");
+    jobs.push(newJob);
+    writeData("jobs", jobs);
+
+    return res.status(201).json({ message: "Job posting created.", job: newJob });
+});
+
+router.put("/:id", requireLogin, (req, res) => {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: "Only recruiters can edit job postings." });
+    }
+
+    const jobs = readData("jobs");
+    const job = jobs.find((item) => item.id === req.params.id);
+
+    if (!job) {
+        return res.status(404).json({ message: "Job posting not found." });
+    }
+
+    if (job.recruiterId !== recruiter.id) {
+        return res.status(403).json({ message: "You can only edit your own postings." });
+    }
+
+    const cleanFields = cleanJobFields(req.body);
+    if (!cleanFields) {
+        return res.status(400).json({
+            message: "Please fill in all fields (salary max must be at least salary min).",
+        });
+    }
+
+    Object.assign(job, cleanFields);
+    writeData("jobs", jobs);
+
+    return res.json({ message: "Job posting updated.", job });
+});
+
+router.patch("/:id/close", requireLogin, (req, res) => {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: "Only recruiters can close job postings." });
+    }
+
+    const jobs = readData("jobs");
+    const job = jobs.find((item) => item.id === req.params.id);
+
+    if (!job) {
+        return res.status(404).json({ message: "Job posting not found." });
+    }
+
+    if (job.recruiterId !== recruiter.id) {
+        return res.status(403).json({ message: "You can only close your own postings." });
+    }
+
+    job.status = "closed";
+    writeData("jobs", jobs);
+
+    return res.json({ message: "Job posting closed.", job });
 });
 
 module.exports = router;

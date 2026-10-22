@@ -7,6 +7,8 @@ import RecruiterRegistration from "./RecruiterRegistration";
 import ProfileManagement from "./ProfileManagement";
 import RecruiterProfileManagement from "./RecruiterProfileManagement";
 import JobSearchPage from "./JobSearchPage";
+import JobForm from "./JobForm";
+import RecruiterJobsList from "./RecruiterJobsList";
 
 function App() {
   return (
@@ -21,6 +23,10 @@ function App() {
         <Route path="/profile" element={<ProfileManagement />} />
         <Route path="/recruiter/profile" element={<RecruiterProfileManagement />} />
         <Route path="/jobs" element={<JobSearchPage />} />
+
+        <Route path="/recruiter/jobs" element={<RecruiterJobsList />} />
+        <Route path="/recruiter/jobs/new" element={<JobForm />} />
+        <Route path="/recruiter/jobs/:id/edit" element={<JobForm />} />
       </Routes>
     </BrowserRouter>
   );

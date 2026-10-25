@@ -10,6 +10,7 @@ import JobSearchPage from "./JobSearchPage";
 import ApplicationsDashboard from "./ApplicationsDashboard";
 import JobForm from "./JobForm";
 import RecruiterJobsList from "./RecruiterJobsList";
+import JobApplicants from "./JobApplicants";
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
         <Route path="/recruiter/jobs" element={<RecruiterJobsList />} />
         <Route path="/recruiter/jobs/new" element={<JobForm />} />
         <Route path="/recruiter/jobs/:id/edit" element={<JobForm />} />
+        <Route path="/recruiter/jobs/:id/applicants" element={<JobApplicants />} />
       </Routes>
     </BrowserRouter>
   );

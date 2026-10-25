@@ -1,0 +1,134 @@
+import { Fragment, useState } from "react";
+import StatusDropdown from "./StatusDropdown";
+
+const dateFormat = new Intl.DateTimeFormat("en-CA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
+}
+
+function getInitials(name) {
+  const letters = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase());
+  return letters.join("") || "?";
+}
+
+function getHue(name) {
+  let sum = 0;
+  for (const char of name) sum += char.charCodeAt(0);
+  return (sum * 37) % 360;
+}
+
+function ApplicantsTable({ applications, savingId, onStatusChange }) {
+  const [openId, setOpenId] = useState("");
+
+  const toggleHistory = (id) => setOpenId(openId === id ? "" : id);
+
+  return (
+    <table className="ap-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Applied</th>
+          <th>Status</th>
+          <th>Resume</th>
+          <th>History</th>
+        </tr>
+      </thead>
+      <tbody>
+        {applications.map((application) => {
+          const isOpen = openId === application.id;
+          const hue = getHue(application.applicantName);
+          const history = [...application.history].reverse();
+
+          return (
+            <Fragment key={application.id}>
+              <tr>
+                <td data-label="Applicant">
+                  <div className="ap-person">
+                    <span
+                      className="ap-avatar"
+                      style={{
+                        background: `linear-gradient(135deg, hsl(${hue} 60% 48%), hsl(${(hue + 40) % 360} 60% 36%))`,
+                      }}
+                    >
+                      {getInitials(application.applicantName)}
+                    </span>
+                    <div>
+                      <div className="ap-name">{application.applicantName}</div>
+                      <div className="ap-email">{application.applicantEmail}</div>
+                      {application.headline && (
+                        <div className="ap-headline">{application.headline}</div>
+                      )}
+                    </div>
+                  </div>
+                </td>
+
+                <td data-label="Applied">{formatDate(application.appliedAt)}</td>
+
+                <td data-label="Status">
+                  <StatusDropdown
+                    status={application.status}
+                    disabled={savingId === application.id}
+                    onChange={(status) => onStatusChange(application.id, status)}
+                  />
+                </td>
+
+                <td data-label="Resume">
+                  {application.resumeUrl ? (
+                    <a
+                      className="ap-resume"
+                      href={application.resumeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View resume ↗
+                    </a>
+                  ) : (
+                    <span className="ap-muted">No resume</span>
+                  )}
+                </td>
+
+                <td data-label="History">
+                  <button
+                    className="ap-history-btn"
+                    onClick={() => toggleHistory(application.id)}
+                    aria-expanded={isOpen}
+                  >
+                    {isOpen ? "Hide" : `View (${application.history.length})`}
+                  </button>
+                </td>
+              </tr>
+
+              {isOpen && (
+                <tr className="ap-history-row">
+                  <td colSpan={5}>
+                    <p className="ap-history-title">Status history</p>
+                    <ol className="ap-timeline">
+                      {history.map((entry, index) => (
+                        <li key={`${entry.changedAt}-${index}`}>
+                          <span className={`ap-dot rt-${String(entry.status).toLowerCase()}`} />
+                          <strong>{entry.status}</strong>
+                          <span className="ap-muted">{formatDate(entry.changedAt)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+export default ApplicantsTable;

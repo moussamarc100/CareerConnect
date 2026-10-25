@@ -2,6 +2,7 @@ const express = require("express");
 const { randomUUID } = require("crypto");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
+const { getHistory } = require("../utils/applicationHistory");
 
 const router = express.Router();
 
@@ -95,6 +96,62 @@ router.get("/mine", requireLogin, (req, res) => {
 
     const jobs = readData("jobs").filter((job) => job.recruiterId === recruiter.id);
     return res.json({ jobs });
+});
+
+router.get("/:id/applications", requireLogin, (req, res) => {
+    try {
+        const recruiter = getRecruiter(req);
+        if (!recruiter) {
+            return res.status(403).json({ message: "Only recruiters can view applicants." });
+        }
+
+        const job = readData("jobs").find((item) => item.id === req.params.id);
+        if (!job) {
+            return res.status(404).json({ message: "Job posting not found." });
+        }
+
+        if (job.recruiterId !== recruiter.id) {
+            return res.status(403).json({
+                message: "You can only view applicants for your own postings.",
+            });
+        }
+
+        const users = readData("users");
+        const profiles = readData("profiles");
+
+        const applications = readData("applications")
+            .filter((application) => application.jobId === job.id)
+            .map((application) => {
+                const applicant = users.find((account) => account.id === application.userId);
+                const profile = profiles.find((entry) => entry.userId === application.userId);
+
+                return {
+                    id: application.id,
+                    applicantName: applicant ? applicant.fullName : "Unknown applicant",
+                    applicantEmail: applicant ? applicant.email : "",
+                    headline: profile && profile.headline ? profile.headline : "",
+                    appliedAt: application.appliedAt,
+                    status: application.status,
+                    resumeUrl: application.resumeUrl || "",
+                    history: getHistory(application),
+                };
+            })
+            .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
+
+        return res.json({
+            job: {
+                id: job.id,
+                title: job.title,
+                company: job.company,
+                location: job.location,
+                status: job.status,
+            },
+            applications,
+        });
+    } catch (error) {
+        console.error("Could not load applicants:", error.message);
+        return res.status(500).json({ message: "Could not load applicants." });
+    }
 });
 
 router.post("/", requireLogin, (req, res) => {

@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import RecruiterNotes from "./RecruiterNotes";
 import StatusDropdown from "./StatusDropdown";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", {
@@ -26,7 +27,7 @@ function getHue(name) {
   return (sum * 37) % 360;
 }
 
-function ApplicantsTable({ applications, savingId, onStatusChange }) {
+function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, onNotesSaved }) {
   const [openId, setOpenId] = useState("");
 
   const toggleHistory = (id) => setOpenId(openId === id ? "" : id);
@@ -40,6 +41,8 @@ function ApplicantsTable({ applications, savingId, onStatusChange }) {
           <th>Status</th>
           <th>Resume</th>
           <th>History</th>
+          <th>Shortlist</th>
+          <th>Private notes</th>
         </tr>
       </thead>
       <tbody>
@@ -76,7 +79,7 @@ function ApplicantsTable({ applications, savingId, onStatusChange }) {
                 <td data-label="Status">
                   <StatusDropdown
                     status={application.status}
-                    disabled={savingId === application.id}
+                    disabled={savingId !== ""}
                     onChange={(status) => onStatusChange(application.id, status)}
                   />
                 </td>
@@ -105,11 +108,22 @@ function ApplicantsTable({ applications, savingId, onStatusChange }) {
                     {isOpen ? "Hide" : `View (${application.history.length})`}
                   </button>
                 </td>
+                <td data-label="Shortlist">
+                  <button type="button" className="ap-history-btn"
+                    aria-pressed={application.shortlisted === true}
+                    disabled={savingId !== ""}
+                    onClick={() => onShortlist(application.id, !application.shortlisted)}>
+                    {application.shortlisted ? "Remove from shortlist" : "Shortlist"}
+                  </button>
+                </td>
+                <td data-label="Private notes">
+                  <RecruiterNotes application={application} onSaved={onNotesSaved} />
+                </td>
               </tr>
 
               {isOpen && (
                 <tr className="ap-history-row">
-                  <td colSpan={5}>
+                  <td colSpan={7}>
                     <p className="ap-history-title">Status history</p>
                     <ol className="ap-timeline">
                       {history.map((entry, index) => (

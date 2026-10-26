@@ -93,7 +93,7 @@ router.post("/", requireLogin, (req, res) => {
 
         const applications = readData("applications");
 
-        if (applications.some((item) => item.userId === user.id && item.jobId === job.id)) {
+        if (applications.some((item) => item.userId === user.id && item.jobId === job.id && item.status !== "Withdrawn")) {
             return res.status(409).json({ message: "You have already applied to this job." });
         }
 
@@ -115,6 +115,8 @@ router.post("/", requireLogin, (req, res) => {
             resumeName: profile.resumeName || null,
             coverNote,
             notes: "",
+            shortlisted: false,
+            recruiterNotes: "",
             status: "Applied",
             history: [{ status: "Applied", changedAt: now }],
             appliedAt: now,
@@ -169,6 +171,36 @@ router.patch("/:id/notes", requireLogin, (req, res) => {
     }
 });
 
+// A job seeker can withdraw only their own application while it is still Applied.
+router.patch("/:id/withdraw", requireLogin, (req, res) => {
+    try {
+        const user = readData("users").find((account) => account.id === req.session.userId);
+        if (!user || user.role !== "employee") {
+            return res.status(403).json({ message: "Only job seekers can withdraw applications." });
+        }
+        const applications = readData("applications");
+        const application = applications.find((item) => item.id === req.params.id);
+        if (!application || application.userId !== user.id) {
+            return res.status(404).json({ message: "Application not found." });
+        }
+        if (application.status !== "Applied") {
+            return res.status(409).json({ message: "Only Applied applications can be withdrawn." });
+        }
+        const history = getHistory(application);
+        history.push({ status: "Withdrawn", changedAt: new Date().toISOString(), changedBy: user.id });
+        application.status = "Withdrawn";
+        application.history = history;
+        writeData("applications", applications);
+        return res.json({
+            message: "Application withdrawn.",
+            application: { id: application.id, status: application.status, history },
+        });
+    } catch (error) {
+        console.error("Could not withdraw application:", error.message);
+        return res.status(500).json({ message: "Could not withdraw your application. Please try again." });
+    }
+});
+
 const ALLOWED_STATUSES = ["Interview", "Offered", "Rejected"];
 
 function getRecruiter(req) {
@@ -195,6 +227,11 @@ router.patch("/:id/status", requireLogin, (req, res) => {
             return res.status(403).json({
                 message: "You can only update applications for your own postings.",
             });
+        }
+
+        // A withdrawn application must not be reopened by a recruiter.
+        if (application.status === "Withdrawn") {
+            return res.status(409).json({ message: "This application has been withdrawn." });
         }
 
         const status = req.body && req.body.status;
@@ -230,6 +267,68 @@ router.patch("/:id/status", requireLogin, (req, res) => {
     } catch (error) {
         console.error("Could not update application status:", error.message);
         return res.status(500).json({ message: "Could not update the application status." });
+    }
+});
+
+// Both recruiter actions use the same ownership check.
+function requireApplicationOwner(req, res, next) {
+    try {
+        const recruiter = getRecruiter(req);
+        if (!recruiter) {
+            return res.status(403).json({ message: "Only recruiters can edit candidate details." });
+        }
+        const applications = readData("applications");
+        const application = applications.find((item) => item.id === req.params.id);
+        if (!application) {
+            return res.status(404).json({ message: "Application not found." });
+        }
+        const job = readData("jobs").find((item) => item.id === application.jobId);
+        if (!job || job.recruiterId !== recruiter.id) {
+            return res.status(403).json({ message: "You can only edit candidates for your own postings." });
+        }
+        if (application.status === "Withdrawn") {
+            return res.status(409).json({ message: "This application has been withdrawn." });
+        }
+        // Keep the records for the next function so we only read them once.
+        req.applications = applications;
+        req.application = application;
+        next();
+    } catch (error) {
+        console.error("Could not load candidate:", error.message);
+        return res.status(500).json({ message: "Could not load candidate." });
+    }
+}
+
+router.patch("/:id/shortlist", requireLogin, requireApplicationOwner, (req, res) => {
+    if (!req.body || typeof req.body.shortlisted !== "boolean") {
+        return res.status(400).json({ message: "shortlisted must be true or false." });
+    }
+    try {
+        req.application.shortlisted = req.body.shortlisted;
+        writeData("applications", req.applications);
+        return res.json({ shortlisted: req.application.shortlisted });
+    } catch (error) {
+        console.error("Could not save shortlist:", error.message);
+        return res.status(500).json({ message: "Could not save shortlist." });
+    }
+});
+
+router.patch("/:id/recruiter-notes", requireLogin, requireApplicationOwner, (req, res) => {
+    if (!req.body || typeof req.body.recruiterNotes !== "string") {
+        return res.status(400).json({ message: "Recruiter notes must be text." });
+    }
+    const notes = req.body.recruiterNotes.trim();
+    if (notes.length > 2000) {
+        return res.status(400).json({ message: "Keep recruiter notes to 2000 characters or less." });
+    }
+    try {
+        // An empty string clears the note. Job-seeker responses never include this field.
+        req.application.recruiterNotes = notes;
+        writeData("applications", req.applications);
+        return res.json({ recruiterNotes: notes });
+    } catch (error) {
+        console.error("Could not save recruiter notes:", error.message);
+        return res.status(500).json({ message: "Could not save recruiter notes." });
     }
 });
 

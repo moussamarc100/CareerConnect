@@ -177,3 +177,9 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.status-withdrawn {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}

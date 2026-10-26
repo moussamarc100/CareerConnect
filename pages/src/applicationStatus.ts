@@ -1,5 +1,5 @@
 // The statuses an application can have (see README: Applied, Interview, Offered, Rejected).
-export const APPLICATION_STATUSES = ['Applied', 'Interview', 'Offered', 'Rejected'] as const;
+export const APPLICATION_STATUSES = ['Applied', 'Interview', 'Offered', 'Rejected', 'Withdrawn'] as const;
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 

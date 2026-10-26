@@ -90,3 +90,23 @@ The user stories US-01 to US-10 were generated with AI and are kept separate (la
 ## Repository
 
 https://github.com/moussamarc100/CareerConnect
+
+
+## Continuous integration (Sprint 2)
+
+GitHub Actions runs **CareerConnect CI** whenever someone pushes a branch or opens/updates a pull request. It installs dependencies, runs the backend tests, and builds the React frontend using Node.js 24. The workflow is in `.github/workflows/ci.yml`.
+
+The backend command `npm test` automatically discovers Node test files, including the database, withdrawal, and shortlist tests. The frontend build checks whether the app can compile; it does not replace testing buttons and pages in a browser.
+
+To see the result, open this repository's **Actions** tab, select **CareerConnect CI**, and open a run. A green check means all steps passed. If it fails, open the red step to read the error, fix the code, and push again. Pull requests also show these results in their checks. The workflow does not merge code or deploy the website, and making passing checks mandatory requires a separate repository rule.
+
+Run the same checks locally from the repository root:
+
+```bash
+npm ci --prefix server
+npm test --prefix server
+npm ci --prefix pages
+npm run build --prefix pages
+```
+
+For the Sprint 2 demo, show the workflow file, a successful run in Actions, and the test/build output inside that run. After this workflow is merged into the default branch, **Run workflow** in Actions can start a manual run too.

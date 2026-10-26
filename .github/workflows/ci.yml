@@ -1,0 +1,47 @@
+name: CareerConnect CI
+
+# Check branch pushes and pull requests. The team can also run it manually.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The workflow only needs to read the repository.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Backend tests and frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Download the repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            pages/package-lock.json
+
+      # npm ci installs the versions recorded in each lockfile.
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: server
+
+      - name: Run backend tests
+        run: npm test
+        working-directory: server
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: pages
+
+      - name: Build the frontend
+        run: npm run build
+        working-directory: pages

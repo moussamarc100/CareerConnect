@@ -53,6 +53,89 @@ router.get("/me", requireLogin, (req, res) => {
     }
 });
 
+// POST /api/applications -> a job seeker applies to an open job with the resume from their profile
+router.post("/", requireLogin, (req, res) => {
+    try {
+        const users = readData("users");
+        const user = users.find((account) => account.id === req.session.userId);
+
+        if (!user) {
+            return res.status(404).json({ message: "Account not found." });
+        }
+
+        if (user.role !== "employee") {
+            return res.status(403).json({ message: "Only job seekers can apply to jobs." });
+        }
+
+        const jobId = String((req.body && req.body.jobId) || "").trim();
+        const coverNote = String((req.body && req.body.coverNote) || "").trim();
+
+        if (!jobId) {
+            return res.status(400).json({ message: "jobId is required." });
+        }
+
+        if (coverNote.length > 1000) {
+            return res.status(400).json({ message: "The cover note must be 1000 characters or less." });
+        }
+
+        const job = readData("jobs").find((item) => item.id === jobId);
+
+        if (!job || job.status !== "open") {
+            return res.status(404).json({ message: "This job is not available." });
+        }
+
+        // Deadline is a date like "2026-12-01"; applying is allowed until the end of that day.
+        const today = new Date().toISOString().slice(0, 10);
+        if (job.deadline && today > job.deadline) {
+            return res.status(400).json({ message: "The deadline for this job has passed." });
+        }
+
+        const applications = readData("applications");
+
+        if (applications.some((item) => item.userId === user.id && item.jobId === job.id)) {
+            return res.status(409).json({ message: "You have already applied to this job." });
+        }
+
+        const profile = readData("profiles").find((entry) => entry.userId === user.id);
+
+        if (!profile || !profile.resumeId) {
+            return res.status(400).json({
+                message: "Please upload your resume in your profile before applying.",
+            });
+        }
+
+        const now = new Date().toISOString();
+
+        const application = {
+            id: `app-${Date.now()}`,
+            userId: user.id,
+            jobId: job.id,
+            resumeId: profile.resumeId,
+            resumeName: profile.resumeName || null,
+            coverNote,
+            status: "Applied",
+            history: [{ status: "Applied", changedAt: now }],
+            appliedAt: now,
+        };
+
+        applications.push(application);
+        writeData("applications", applications);
+
+        return res.status(201).json({
+            message: "Your application was submitted successfully.",
+            application: {
+                id: application.id,
+                jobId: application.jobId,
+                status: application.status,
+                appliedAt: application.appliedAt,
+            },
+        });
+    } catch (error) {
+        console.error("Could not submit application:", error.message);
+        return res.status(500).json({ message: "Could not submit your application." });
+    }
+});
+
 const ALLOWED_STATUSES = ["Interview", "Offered", "Rejected"];
 
 function getRecruiter(req) {

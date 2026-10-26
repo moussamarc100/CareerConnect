@@ -6,6 +6,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // A saved job gets a reminder when its deadline is this many days away (or closer).
 const DEADLINE_REMINDER_DAYS = 3;
 
+// An application still "Applied" after this many days gets a follow-up reminder (US-12).
+const FOLLOW_UP_DAYS = 14;
+
 // "2026-10-26" style date, the same format used for job deadlines.
 function toDateString(date) {
     return date.toISOString().slice(0, 10);
@@ -91,9 +94,62 @@ function checkDeadlines(today = new Date()) {
     return created;
 }
 
+// Creates one follow-up reminder per application that is still "Applied" 14 days after appliedAt,
+// and removes reminders whose application status has changed since (US-12).
+// The key "follow-up:<application>" makes sure each application gets only one reminder.
+function checkFollowUps(today = new Date()) {
+    const applications = readData("applications");
+    const applicationsById = new Map(applications.map((item) => [item.id, item]));
+    const jobsById = new Map(readData("jobs").map((job) => [job.id, job]));
+    const allNotifications = readData("notifications");
+
+    // 1. The reminder disappears once the status is no longer "Applied".
+    const notifications = allNotifications.filter((item) => {
+        if (item.type !== "follow-up") {
+            return true;
+        }
+        const application = applicationsById.get(item.applicationId);
+        return Boolean(application) && application.status === "Applied";
+    });
+    let changed = notifications.length !== allNotifications.length;
+
+    // 2. Add a reminder for applications waiting 14 days or more.
+    for (const application of applications) {
+        if (application.status !== "Applied" || !application.appliedAt) {
+            continue;
+        }
+
+        const daysWaiting = Math.floor((today - new Date(application.appliedAt)) / DAY_MS);
+        if (Number.isNaN(daysWaiting) || daysWaiting < FOLLOW_UP_DAYS) {
+            continue;
+        }
+
+        const job = jobsById.get(application.jobId);
+        const jobName = job ? `"${job.title}" at ${job.company}` : "a job";
+        const added = addNotification(notifications, {
+            userId: application.userId,
+            type: "follow-up",
+            key: `follow-up:${application.id}`,
+            jobId: application.jobId,
+            applicationId: application.id,
+            message: `You applied to ${jobName} ${daysWaiting} days ago and haven't heard back. Consider following up with the recruiter.`,
+        });
+        if (added) {
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        writeData("notifications", notifications);
+    }
+}
+
 // Tells the job seeker that a recruiter changed the status of their application.
 function notifyStatusChange(application, job, status) {
-    const notifications = readData("notifications");
+    // The status is no longer "Applied", so its follow-up reminder goes away (US-12).
+    const notifications = readData("notifications").filter(
+        (item) => !(item.type === "follow-up" && item.applicationId === application.id)
+    );
     const jobName = job ? `"${job.title}" at ${job.company}` : "a job";
 
     addNotification(notifications, {
@@ -109,9 +165,11 @@ function notifyStatusChange(application, job, status) {
 
 module.exports = {
     DEADLINE_REMINDER_DAYS,
+    FOLLOW_UP_DAYS,
     daysUntil,
     hasApplied,
     addNotification,
     checkDeadlines,
+    checkFollowUps,
     notifyStatusChange,
 };

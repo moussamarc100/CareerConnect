@@ -107,3 +107,8 @@
   color: #667085;
   font-size: 0.75rem;
 }
+
+/* US-12: follow-up reminders for unanswered applications. */
+.bell-follow-up {
+  border-left-color: #7a5af8;
+}

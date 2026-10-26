@@ -2,7 +2,7 @@ const express = require("express");
 const session = require("express-session");
 const { randomBytes } = require("crypto");
 
-const { checkDeadlines } = require("./utils/notifications");
+const { checkDeadlines, checkFollowUps } = require("./utils/notifications");
 
 const app = express();
 const PORT = 3000;
@@ -59,10 +59,11 @@ app.listen(PORT, (error) => {
     }
     console.log(`Server running at http://localhost:${PORT}`);
 
-    // Create any deadline reminders that became due while the server was off.
+    // Create any reminders that became due while the server was off.
     try {
         checkDeadlines();
+        checkFollowUps();
     } catch (checkError) {
-        console.error("Could not check deadlines:", checkError.message);
+        console.error("Could not check reminders:", checkError.message);
     }
 });

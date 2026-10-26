@@ -1,7 +1,7 @@
 const express = require("express");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
-const { checkDeadlines } = require("../utils/notifications");
+const { checkDeadlines, checkFollowUps } = require("../utils/notifications");
 
 const router = express.Router();
 
@@ -10,6 +10,7 @@ router.get("/", requireLogin, (req, res) => {
     try {
         // Create any reminders that became due since the last check.
         checkDeadlines();
+        checkFollowUps();
 
         const notifications = readData("notifications")
             .filter((item) => item.userId === req.session.userId)

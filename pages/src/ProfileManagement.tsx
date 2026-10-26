@@ -1,5 +1,5 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import {Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ProfileManagement.css';
 
@@ -15,6 +15,7 @@ interface UserProfile {
   education: string;
   experience: string;
   linkedinUrl: string;
+  resumeName: string; // name of the resume saved on the server
 }
 
 const EMPTY_PROFILE: UserProfile = {
@@ -28,6 +29,7 @@ const EMPTY_PROFILE: UserProfile = {
   education: '',
   experience: '',
   linkedinUrl: '',
+  resumeName: '',
 };
 
 // Turns whatever the server sent into a complete profile (missing fields become empty).
@@ -45,7 +47,9 @@ const ProfileManagement: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
   const [savedProfile, setSavedProfile] = useState<UserProfile>(EMPTY_PROFILE); // for Cancel
   const [skillsText, setSkillsText] = useState(''); // "React, Node, SQL" while typing
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+  const [resumeMessage, setResumeMessage] = useState('');
+  const [resumeError, setResumeError] = useState('');
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -93,9 +97,48 @@ const ProfileManagement: React.FC = () => {
     setSaveMessage('');
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setResumeFile(e.target.files[0]);
+  // Sends the chosen resume to the server right away.
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if (!file) {
+      return;
+    }
+
+    setResumeMessage('');
+    setResumeError('');
+    setIsUploadingResume(true);
+
+    const formData = new FormData();
+    formData.append('resume', file);
+
+    try {
+      const response = await fetch('/api/profile/resume', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData,
+      });
+
+      if (response.status === 401) {
+        navigate('/login');
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setResumeError(result.message || 'Could not upload your resume.');
+        return;
+      }
+
+      setProfile(prev => ({ ...prev, resumeName: file.name }));
+      setSavedProfile(prev => ({ ...prev, resumeName: file.name }));
+      setResumeMessage('Resume uploaded successfully!');
+    } catch {
+      setResumeError('Could not reach the server. Please try again.');
+    } finally {
+      setIsUploadingResume(false);
+      input.value = '';
     }
   };
 
@@ -218,13 +261,18 @@ const ProfileManagement: React.FC = () => {
               </svg>
               <span>Resume Upload</span>
             </a>
-              <Link to="/applications" className="nav-item">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                </svg>
-                <span>My Applications</span>
-              </Link>
-
+            <Link to="/jobs" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+              <span>Find Jobs</span>
+            </Link>
+            <Link to="/applications" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              <span>My Applications</span>
+            </Link>
           </nav>
         </div>
 
@@ -407,23 +455,20 @@ const ProfileManagement: React.FC = () => {
                 </label>
               </div>
 
-              {resumeFile && (
+              {profile.resumeName && (
                 <div className="selected-file-banner">
                   <div className="file-info">
                     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    <span>{resumeFile.name}</span>
+                    <span>{profile.resumeName}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setResumeFile(null)}
-                    className="remove-btn"
-                  >
-                    Remove
-                  </button>
                 </div>
               )}
+
+              {isUploadingResume && <p className="sub-text">Uploading...</p>}
+              {resumeMessage && <p style={{ color: '#1a7f37', margin: '0.75rem 0 0' }}>{resumeMessage}</p>}
+              {resumeError && <p style={{ color: '#b00020', margin: '0.75rem 0 0' }}>{resumeError}</p>}
             </section>
 
             {/* Actions Bar */}

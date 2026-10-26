@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./ProfileManagement.css";
 import "./JobSearchPage.css";
+import ApplyModal from "./ApplyModal";
 
 const EMPTY_FILTERS = { keyword: "", location: "", type: "", minSalary: "" };
 
@@ -10,6 +11,7 @@ function JobSearchPage() {
   const [jobs, setJobs] = useState([]);
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedJob, setSelectedJob] = useState(null);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -89,7 +91,6 @@ function JobSearchPage() {
             <Link to="/profile" className="nav-item">My profile</Link>
             <Link to="/jobs" className="nav-item active">Find jobs</Link>
             <Link to="/applications" className="nav-item">My applications</Link>
-
           </nav>
         </div>
       </aside>
@@ -173,9 +174,22 @@ function JobSearchPage() {
                 </div>
                 <p className="job-salary">{formatSalary(job.salaryRange)}</p>
                 <p className="job-description">{job.description}</p>
+                <div className="form-actions jobs-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setSelectedJob(job)}
+                  >
+                    Apply
+                  </button>
+                </div>
               </div>
             ))}
           </div>
+
+          {selectedJob && (
+            <ApplyModal job={selectedJob} onClose={() => setSelectedJob(null)} />
+          )}
         </div>
       </main>
     </div>

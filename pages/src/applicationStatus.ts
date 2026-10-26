@@ -14,4 +14,5 @@ export interface Application {
   company: string;
   appliedAt: string; // ISO date
   status: ApplicationStatus;
+  notes?: string; // private note, only returned to the job seeker who owns the application
 }

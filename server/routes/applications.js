@@ -19,6 +19,7 @@ function buildApplication(application, jobsById) {
         company: job ? job.company : "",
         appliedAt: application.appliedAt,
         status: application.status,
+        notes: application.notes || "",
     };
 }
 
@@ -113,6 +114,7 @@ router.post("/", requireLogin, (req, res) => {
             resumeId: profile.resumeId,
             resumeName: profile.resumeName || null,
             coverNote,
+            notes: "",
             status: "Applied",
             history: [{ status: "Applied", changedAt: now }],
             appliedAt: now,
@@ -133,6 +135,37 @@ router.post("/", requireLogin, (req, res) => {
     } catch (error) {
         console.error("Could not submit application:", error.message);
         return res.status(500).json({ message: "Could not submit your application." });
+    }
+});
+
+// PATCH /api/applications/:id/notes -> the job seeker adds, edits or deletes (empty text) a private note
+router.patch("/:id/notes", requireLogin, (req, res) => {
+    try {
+        const applications = readData("applications");
+        const application = applications.find((item) => item.id === req.params.id);
+
+        // Same answer for an unknown id and for someone else's application.
+        if (!application || application.userId !== req.session.userId) {
+            return res.status(404).json({ message: "Application not found." });
+        }
+
+        if (!req.body || typeof req.body.notes !== "string") {
+            return res.status(400).json({ message: "notes must be text." });
+        }
+
+        const notes = req.body.notes.trim();
+
+        if (notes.length > 2000) {
+            return res.status(400).json({ message: "Notes must be 2000 characters or less." });
+        }
+
+        application.notes = notes;
+        writeData("applications", applications);
+
+        return res.json({ message: notes ? "Note saved." : "Note deleted.", notes });
+    } catch (error) {
+        console.error("Could not save note:", error.message);
+        return res.status(500).json({ message: "Could not save your note." });
     }
 });
 

@@ -7,6 +7,7 @@ import './ProfileManagement.css';
 import './ApplicationsDashboard.css';
 import StatusBadge from './StatusBadge';
 import StatusSummary from './StatusSummary';
+import NotesPanel from './NotesPanel';
 import { APPLICATION_STATUSES, Application, StatusFilter } from './applicationStatus';
 
 // Only what the sidebar badge needs from GET /api/profile.
@@ -33,6 +34,7 @@ const ApplicationsDashboard: React.FC = () => {
   const [profile, setProfile] = useState<SidebarProfile>(EMPTY_SIDEBAR_PROFILE);
   const [applications, setApplications] = useState<Application[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [openNotesId, setOpenNotesId] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -97,6 +99,15 @@ const ApplicationsDashboard: React.FC = () => {
         : applications.filter(application => application.status === statusFilter),
     [applications, statusFilter]
   );
+
+  // Keep the list in sync after a note is saved or deleted.
+  const handleNotesSaved = (applicationId: string, notes: string) => {
+    setApplications(prev =>
+      prev.map(application =>
+        application.id === applicationId ? { ...application, notes } : application
+      )
+    );
+  };
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -224,16 +235,41 @@ const ApplicationsDashboard: React.FC = () => {
                         <th scope="col">Company</th>
                         <th scope="col">Date Applied</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Notes</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visibleApplications.map(application => (
-                        <tr key={application.id}>
-                          <td className="job-title-cell">{application.jobTitle}</td>
-                          <td className="muted-cell">{application.company || '—'}</td>
-                          <td className="muted-cell">{formatDate(application.appliedAt)}</td>
-                          <td><StatusBadge status={application.status} /></td>
-                        </tr>
+                        <React.Fragment key={application.id}>
+                          <tr>
+                            <td className="job-title-cell">{application.jobTitle}</td>
+                            <td className="muted-cell">{application.company || '—'}</td>
+                            <td className="muted-cell">{formatDate(application.appliedAt)}</td>
+                            <td><StatusBadge status={application.status} /></td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() =>
+                                  setOpenNotesId(openNotesId === application.id ? null : application.id)
+                                }
+                              >
+                                {application.notes ? 'View notes' : 'Add note'}
+                              </button>
+                            </td>
+                          </tr>
+                          {openNotesId === application.id && (
+                            <tr>
+                              <td colSpan={5}>
+                                <NotesPanel
+                                  applicationId={application.id}
+                                  initialNotes={application.notes || ''}
+                                  onSaved={notes => handleNotesSaved(application.id, notes)}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       ))}
                     </tbody>
                   </table>

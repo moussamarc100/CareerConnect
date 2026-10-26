@@ -2,6 +2,7 @@ const express = require("express");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
+const { notifyStatusChange } = require("../utils/notifications");
 
 const router = express.Router();
 
@@ -259,6 +260,14 @@ router.patch("/:id/status", requireLogin, (req, res) => {
         application.status = status;
         application.history = history;
         writeData("applications", applications);
+
+        // Let the job seeker know their status changed (US-09).
+        // A failure here must not undo the status update itself.
+        try {
+            notifyStatusChange(application, job, status);
+        } catch (notifyError) {
+            console.error("Could not create status notification:", notifyError.message);
+        }
 
         return res.json({
             message: "Status updated.",

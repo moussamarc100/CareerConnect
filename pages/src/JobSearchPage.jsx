@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./ProfileManagement.css";
 import "./JobSearchPage.css";
+import "./SavedJobsPage.css";
 import ApplyModal from "./ApplyModal";
+import NotificationBell from "./NotificationBell";
 
 const EMPTY_FILTERS = { keyword: "", location: "", type: "", minSalary: "" };
 
@@ -12,6 +14,7 @@ function JobSearchPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
+  const [savedJobIds, setSavedJobIds] = useState(new Set());
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -57,10 +60,62 @@ function JobSearchPage() {
     }
   };
 
+  // Ask the backend which jobs this user has already saved.
+  const loadSavedJobIds = async () => {
+    try {
+      const response = await fetch("/api/saved-jobs", { credentials: "same-origin" });
+      if (!response.ok) {
+        return;
+      }
+      const result = await response.json();
+      setSavedJobIds(new Set(result.savedJobs.map((saved) => saved.jobId)));
+    } catch (error) {
+      // The Save buttons just start as "Save" if this fails.
+    }
+  };
+
   // Show all open jobs when the page opens.
   useEffect(() => {
     loadJobs(EMPTY_FILTERS);
+    loadSavedJobIds();
   }, []);
+
+  // Save or unsave a job from its card.
+  const toggleSave = async (jobId) => {
+    const isSaved = savedJobIds.has(jobId);
+    setErrorMessage("");
+
+    try {
+      const response = await fetch(`/api/saved-jobs/${jobId}`, {
+        method: isSaved ? "DELETE" : "POST",
+        credentials: "same-origin",
+      });
+
+      if (response.status === 401) {
+        navigate("/login");
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setErrorMessage(result.message);
+        return;
+      }
+
+      setSavedJobIds((prev) => {
+        const next = new Set(prev);
+        if (isSaved) {
+          next.delete(jobId);
+        } else {
+          next.add(jobId);
+        }
+        return next;
+      });
+    } catch (error) {
+      setErrorMessage("Could not reach the server. Please try again.");
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -90,6 +145,7 @@ function JobSearchPage() {
           <nav className="sidebar-nav">
             <Link to="/profile" className="nav-item">My profile</Link>
             <Link to="/jobs" className="nav-item active">Find jobs</Link>
+            <Link to="/saved-jobs" className="nav-item">Saved jobs</Link>
             <Link to="/applications" className="nav-item">My applications</Link>
           </nav>
         </div>
@@ -97,9 +153,12 @@ function JobSearchPage() {
 
       <main className="softqa-main-content">
         <div className="content-container">
-          <div className="main-header">
-            <h1>Find a job</h1>
-            <p>Search open positions and filter by location, type and salary.</p>
+          <div className="main-header header-with-bell">
+            <div>
+              <h1>Find a job</h1>
+              <p>Search open positions and filter by location, type and salary.</p>
+            </div>
+            <NotificationBell />
           </div>
 
           <form onSubmit={handleSubmit} className="card-section">
@@ -173,8 +232,17 @@ function JobSearchPage() {
                   <p>{job.company} · {job.location} · {job.type}</p>
                 </div>
                 <p className="job-salary">{formatSalary(job.salaryRange)}</p>
+                {job.deadline && <p className="job-deadline">Apply by {job.deadline}</p>}
                 <p className="job-description">{job.description}</p>
                 <div className="form-actions jobs-actions">
+                  <button
+                    type="button"
+                    className={`btn-secondary${savedJobIds.has(job.id) ? " is-saved" : ""}`}
+                    onClick={() => toggleSave(job.id)}
+                    aria-pressed={savedJobIds.has(job.id)}
+                  >
+                    {savedJobIds.has(job.id) ? "Saved" : "Save"}
+                  </button>
                   <button
                     type="button"
                     className="btn-primary"

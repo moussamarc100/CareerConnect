@@ -7,6 +7,7 @@ import RecruiterRegistration from "./RecruiterRegistration";
 import ProfileManagement from "./ProfileManagement";
 import RecruiterProfileManagement from "./RecruiterProfileManagement";
 import JobSearchPage from "./JobSearchPage";
+import SavedJobsPage from "./SavedJobsPage";
 import ApplicationsDashboard from "./ApplicationsDashboard";
 import JobForm from "./JobForm";
 import RecruiterJobsList from "./RecruiterJobsList";
@@ -25,6 +26,7 @@ function App() {
         <Route path="/profile" element={<ProfileManagement />} />
         <Route path="/recruiter/profile" element={<RecruiterProfileManagement />} />
         <Route path="/jobs" element={<JobSearchPage />} />
+        <Route path="/saved-jobs" element={<SavedJobsPage />} />
         <Route path="/applications" element={<ApplicationsDashboard />} />
 
         <Route path="/recruiter/jobs" element={<RecruiterJobsList />} />

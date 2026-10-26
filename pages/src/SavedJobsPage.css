@@ -1,0 +1,30 @@
+.job-deadline {
+  margin: 0.25rem 0;
+  color: #475467;
+  font-size: 0.9rem;
+}
+
+.saved-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.saved-tag.applied {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.saved-tag.closed {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.btn-secondary.is-saved {
+  border-color: #1570ef;
+  color: #1570ef;
+}

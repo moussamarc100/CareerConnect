@@ -2,6 +2,8 @@ const express = require("express");
 const session = require("express-session");
 const { randomBytes } = require("crypto");
 
+const { checkDeadlines } = require("./utils/notifications");
+
 const app = express();
 const PORT = 3000;
 
@@ -36,6 +38,14 @@ app.use("/api/jobs", jobRoutes);
 const applicationRoutes = require("./routes/applications");
 app.use("/api/applications", applicationRoutes);
 
+// Save / unsave jobs for later (US-09).
+const savedJobRoutes = require("./routes/savedJobs");
+app.use("/api/saved-jobs", savedJobRoutes);
+
+// Deadline reminders and application status updates (US-09).
+const notificationRoutes = require("./routes/notifications");
+app.use("/api/notifications", notificationRoutes);
+
 
 // Check whether the backend is running.
 app.get("/api/health", (req, res) => {
@@ -48,4 +58,11 @@ app.listen(PORT, (error) => {
         throw error;
     }
     console.log(`Server running at http://localhost:${PORT}`);
+
+    // Create any deadline reminders that became due while the server was off.
+    try {
+        checkDeadlines();
+    } catch (checkError) {
+        console.error("Could not check deadlines:", checkError.message);
+    }
 });

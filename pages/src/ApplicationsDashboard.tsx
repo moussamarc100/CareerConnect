@@ -38,6 +38,8 @@ const ApplicationsDashboard: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const [withdrawError, setWithdrawError] = useState('');
 
   // Load the logged-in job seeker's applications once, when the page opens.
   useEffect(() => {
@@ -108,6 +110,35 @@ const ApplicationsDashboard: React.FC = () => {
       )
     );
   };
+
+  async function handleWithdraw(applicationId: string) {
+    if (!window.confirm('Withdraw this application? You can apply again if the job is still open.')) {
+      return;
+    }
+    setWithdrawingId(applicationId);
+    setWithdrawError('');
+    try {
+      const response = await fetch(`/api/applications/${encodeURIComponent(applicationId)}/withdraw`, {
+        method: 'PATCH', credentials: 'same-origin',
+      });
+      if (response.status === 401) {
+        navigate('/login');
+        return;
+      }
+      const result = await response.json();
+      if (!response.ok) {
+        setWithdrawError(result.message || 'Could not withdraw your application.');
+        return;
+      }
+      setApplications(current => current.map(application =>
+        application.id === applicationId ? { ...application, status: 'Withdrawn' } : application
+      ));
+    } catch {
+      setWithdrawError('Could not reach the server. Please try again.');
+    } finally {
+      setWithdrawingId(null);
+    }
+  }
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -214,6 +245,7 @@ const ApplicationsDashboard: React.FC = () => {
                 </p>
               </div>
 
+              {withdrawError && <p role="alert">{withdrawError}</p>}
               {applications.length === 0 ? (
                 <div className="applications-empty">
                   <p>You have not applied to any jobs yet.</p>
@@ -236,6 +268,7 @@ const ApplicationsDashboard: React.FC = () => {
                         <th scope="col">Date Applied</th>
                         <th scope="col">Status</th>
                         <th scope="col">Notes</th>
+                        <th scope="col">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -257,10 +290,19 @@ const ApplicationsDashboard: React.FC = () => {
                                 {application.notes ? 'View notes' : 'Add note'}
                               </button>
                             </td>
+                            <td>
+                              {application.status === 'Applied' && (
+                                <button type="button" className="btn-secondary"
+                                  disabled={withdrawingId !== null}
+                                  onClick={() => handleWithdraw(application.id)}>
+                                  {withdrawingId === application.id ? 'Withdrawing...' : 'Withdraw'}
+                                </button>
+                              )}
+                            </td>
                           </tr>
                           {openNotesId === application.id && (
                             <tr>
-                              <td colSpan={5}>
+                              <td colSpan={6}>
                                 <NotesPanel
                                   applicationId={application.id}
                                   initialNotes={application.notes || ''}

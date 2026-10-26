@@ -321,3 +321,7 @@
     content: none;
   }
 }
+/* Keep the note editor easy to read in the applicants table. */
+.ap-recruiter-notes { display: grid; gap: 0.5rem; min-width: 180px; }
+.ap-recruiter-notes textarea { width: 100%; min-height: 80px; padding: 0.5rem; font: inherit; box-sizing: border-box; }
+.ap-shortlist-filter { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; }

@@ -12,6 +12,7 @@ function JobApplicants() {
   const [job, setJob] = useState(null);
   const [applications, setApplications] = useState([]);
   const [filter, setFilter] = useState("All");
+  const [shortlistedOnly, setShortlistedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
@@ -54,8 +55,10 @@ function JobApplicants() {
     return result;
   }, [applications]);
 
-  const visible =
-    filter === "All" ? applications : applications.filter((app) => app.status === filter);
+  // Combine the status filter with the shortlist filter.
+  const visible = applications.filter((app) =>
+    (filter === "All" || app.status === filter) && (!shortlistedOnly || app.shortlisted)
+  );
 
   const handleStatusChange = async (applicationId, status) => {
     setSavingId(applicationId);
@@ -89,6 +92,37 @@ function JobApplicants() {
       setSavingId("");
     }
   };
+
+  async function handleShortlist(applicationId, shortlisted) {
+    setSavingId(applicationId);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/applications/${applicationId}/shortlist`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ shortlisted }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setNotice({ type: "error", text: result.message || "Could not save shortlist." });
+        return;
+      }
+      setApplications(current => current.map(app =>
+        app.id === applicationId ? { ...app, shortlisted: result.shortlisted } : app
+      ));
+    } catch {
+      setNotice({ type: "error", text: "Could not reach the server." });
+    } finally {
+      setSavingId("");
+    }
+  }
+
+  function handleNotesSaved(applicationId, recruiterNotes) {
+    setApplications(current => current.map(app =>
+      app.id === applicationId ? { ...app, recruiterNotes } : app
+    ));
+  }
 
   return (
     <RecruiterLayout>
@@ -128,6 +162,12 @@ function JobApplicants() {
             ))}
           </div>
 
+          <label className="ap-shortlist-filter">
+            <input type="checkbox" checked={shortlistedOnly}
+              onChange={event => setShortlistedOnly(event.target.checked)} />
+            Show shortlisted candidates only
+          </label>
+
           {notice && <div className={`ap-notice ${notice.type}`}>{notice.text}</div>}
 
           <div className="ap-card">
@@ -139,7 +179,7 @@ function JobApplicants() {
               </div>
             ) : visible.length === 0 ? (
               <div className="ap-empty">
-                <h2>{applications.length === 0 ? "No applicants yet" : "No applicants in this status"}</h2>
+                <h2>{applications.length === 0 ? "No applicants yet" : "No applicants match these filters"}</h2>
                 <p>
                   {applications.length === 0
                     ? "When candidates apply to this posting, they will show up here."
@@ -151,6 +191,8 @@ function JobApplicants() {
                 applications={visible}
                 savingId={savingId}
                 onStatusChange={handleStatusChange}
+                onShortlist={handleShortlist}
+                onNotesSaved={handleNotesSaved}
               />
             )}
           </div>

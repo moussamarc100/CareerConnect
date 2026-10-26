@@ -120,7 +120,7 @@ router.get("/:id/applications", requireLogin, (req, res) => {
         const profiles = readData("profiles");
 
         const applications = readData("applications")
-            .filter((application) => application.jobId === job.id)
+            .filter((application) => application.jobId === job.id && application.status !== "Withdrawn")
             .map((application) => {
                 const applicant = users.find((account) => account.id === application.userId);
                 const profile = profiles.find((entry) => entry.userId === application.userId);
@@ -134,6 +134,9 @@ router.get("/:id/applications", requireLogin, (req, res) => {
                     status: application.status,
                     resumeUrl: application.resumeUrl || "",
                     history: getHistory(application),
+                    // Older applications have no fields yet, so use empty defaults.
+                    shortlisted: application.shortlisted === true,
+                    recruiterNotes: application.recruiterNotes || "",
                 };
             })
             .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));

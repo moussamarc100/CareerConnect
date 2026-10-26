@@ -1,0 +1,114 @@
+/* Page title on the left, bell on the right. */
+.header-with-bell {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.notification-bell {
+  position: relative;
+}
+
+.bell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #d0d5dd;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #344054;
+  cursor: pointer;
+}
+
+.bell-button:hover {
+  background: #f2f4f7;
+}
+
+.bell-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #d92d20;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.bell-panel {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  z-index: 20;
+  width: 340px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 0.75rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 10px 25px rgba(16, 24, 40, 0.15);
+  text-align: left;
+}
+
+.bell-title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  color: #101828;
+}
+
+.bell-empty {
+  margin: 0.5rem 0;
+  color: #667085;
+}
+
+.bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bell-item {
+  padding: 0.6rem 0.6rem 0.6rem 0.75rem;
+  margin-bottom: 0.4rem;
+  border-left: 4px solid #98a2b3;
+  border-radius: 6px;
+  background: #f9fafb;
+}
+
+.bell-item p {
+  margin: 0 0 0.25rem;
+  color: #101828;
+  font-size: 0.9rem;
+}
+
+.bell-item.unread {
+  background: #eff4ff;
+}
+
+.bell-deadline {
+  border-left-color: #f79009;
+}
+
+.bell-status {
+  border-left-color: #1570ef;
+}
+
+.bell-date {
+  color: #667085;
+  font-size: 0.75rem;
+}
+
+/* US-12: follow-up reminders for unanswered applications. */
+.bell-follow-up {
+  border-left-color: #7a5af8;
+}

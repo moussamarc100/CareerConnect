@@ -12,6 +12,8 @@ import ApplicationsDashboard from "./ApplicationsDashboard";
 import JobForm from "./JobForm";
 import RecruiterJobsList from "./RecruiterJobsList";
 import JobApplicants from "./JobApplicants";
+import JobDetails from "./JobDetails";
+
 
 function App() {
   return (
@@ -28,6 +30,8 @@ function App() {
         <Route path="/jobs" element={<JobSearchPage />} />
         <Route path="/saved-jobs" element={<SavedJobsPage />} />
         <Route path="/applications" element={<ApplicationsDashboard />} />
+        <Route path="/jobs/:id" element={<JobDetails />} />
+
 
         <Route path="/recruiter/jobs" element={<RecruiterJobsList />} />
         <Route path="/recruiter/jobs/new" element={<JobForm />} />

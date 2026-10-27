@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-function ApplyModal({ job, onClose }) {
+function ApplyModal({ job, onClose, onApplied }) {
   const [resumeName, setResumeName] = useState("");
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [coverNote, setCoverNote] = useState("");
@@ -49,6 +49,11 @@ function ApplyModal({ job, onClose }) {
       }
 
       setConfirmation(result.message);
+
+      if (onApplied) {
+        onApplied(job.id);
+      }
+
     } catch (error) {
       setErrorMessage("Could not reach the server. Please try again.");
     } finally {
@@ -67,7 +72,14 @@ function ApplyModal({ job, onClose }) {
         {confirmation ? (
           <>
             <p className="modal-confirmation">{confirmation}</p>
-            <div className="form-actions">
+            <p className="modal-resume">
+              {job.title} at {job.company} is now in your applications with the status "Applied".
+            </p>
+            <div className="form-actions jobs-actions">
+              <Link to="/applications" className="btn-secondary btn-link-reset">
+                View my applications
+              </Link>
+              
               <button type="button" className="btn-primary" onClick={onClose}>Close</button>
             </div>
           </>

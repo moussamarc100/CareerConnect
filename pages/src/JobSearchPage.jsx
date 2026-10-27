@@ -1,15 +1,38 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./ProfileManagement.css";
 import "./JobSearchPage.css";
 import "./SavedJobsPage.css";
 import ApplyModal from "./ApplyModal";
 import NotificationBell from "./NotificationBell";
+import useAppliedJobs from "./useAppliedJobs";
 
 const EMPTY_FILTERS = { keyword: "", location: "", type: "", minSalary: "" };
 
+// Only the filters that have a value (used for the URL and for the API request).
+function buildParams(activeFilters) {
+  const params = new URLSearchParams();
+  Object.entries(activeFilters).forEach(([key, value]) => {
+    if (value.trim() !== "") {
+      params.set(key, value.trim());
+    }
+  });
+  return params;
+}
+
 function JobSearchPage() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // The filters live in the URL (/jobs?keyword=...), so "Back to results" from the
+  // details page brings the user back to the same search.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const routeLocation = useLocation();
+  const initialFilters = {
+    keyword: searchParams.get("keyword") || "",
+    location: searchParams.get("location") || "",
+    type: searchParams.get("type") || "",
+    minSalary: searchParams.get("minSalary") || "",
+  };
+  const { appliedJobIds, markApplied } = useAppliedJobs();
+  const [filters, setFilters] = useState(initialFilters);
   const [jobs, setJobs] = useState([]);
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -27,12 +50,7 @@ function JobSearchPage() {
     setIsLoading(true);
     setErrorMessage("");
 
-    const params = new URLSearchParams();
-    Object.entries(activeFilters).forEach(([key, value]) => {
-      if (value.trim() !== "") {
-        params.set(key, value.trim());
-      }
-    });
+    const params = buildParams(activeFilters);
 
     try {
       const response = await fetch(`/api/jobs?${params.toString()}`, {
@@ -74,9 +92,9 @@ function JobSearchPage() {
     }
   };
 
-  // Show all open jobs when the page opens.
+  // Show the jobs for the filters in the URL (all open jobs if there are none).
   useEffect(() => {
-    loadJobs(EMPTY_FILTERS);
+    loadJobs(initialFilters);
     loadSavedJobIds();
   }, []);
 
@@ -119,11 +137,13 @@ function JobSearchPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setSearchParams(buildParams(filters), { replace: true });
     loadJobs(filters);
   };
 
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
+    setSearchParams({}, { replace: true });
     loadJobs(EMPTY_FILTERS);
   };
 
@@ -235,6 +255,13 @@ function JobSearchPage() {
                 {job.deadline && <p className="job-deadline">Apply by {job.deadline}</p>}
                 <p className="job-description">{job.description}</p>
                 <div className="form-actions jobs-actions">
+                  <Link
+                    to={`/jobs/${job.id}`}
+                    state={{ from: routeLocation.search }}
+                    className="btn-secondary btn-link-reset"
+                  >
+                    View details
+                  </Link>
                   <button
                     type="button"
                     className={`btn-secondary${savedJobIds.has(job.id) ? " is-saved" : ""}`}
@@ -243,20 +270,30 @@ function JobSearchPage() {
                   >
                     {savedJobIds.has(job.id) ? "Saved" : "Save"}
                   </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => setSelectedJob(job)}
-                  >
-                    Apply
-                  </button>
+                  {appliedJobIds.has(job.id) ? (
+                    <button type="button" className="btn-secondary" disabled>
+                      Applied ✓
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => setSelectedJob(job)}
+                    >
+                      Apply
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
           </div>
 
           {selectedJob && (
-            <ApplyModal job={selectedJob} onClose={() => setSelectedJob(null)} />
+            <ApplyModal
+              job={selectedJob}
+              onClose={() => setSelectedJob(null)}
+              onApplied={markApplied}
+            />
           )}
         </div>
       </main>

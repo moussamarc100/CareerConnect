@@ -98,6 +98,22 @@ router.get("/mine", requireLogin, (req, res) => {
     return res.json({ jobs });
 });
 
+// GET /api/jobs/:id -> one job posting with its full description (job details page)
+router.get("/:id", requireLogin, (req, res) => {
+    try {
+        const job = readData("jobs").find((item) => item.id === req.params.id);
+
+        if (!job) {
+            return res.status(404).json({ message: "Job posting not found." });
+        }
+
+        return res.json({ job });
+    } catch (error) {
+        console.error("Could not load job:", error.message);
+        return res.status(500).json({ message: "Could not load the job posting." });
+    }
+});
+
 router.get("/:id/applications", requireLogin, (req, res) => {
     try {
         const recruiter = getRecruiter(req);

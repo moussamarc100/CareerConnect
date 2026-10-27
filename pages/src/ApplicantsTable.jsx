@@ -128,7 +128,7 @@ function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, 
                     <ol className="ap-timeline">
                       {history.map((entry, index) => (
                         <li key={`${entry.changedAt}-${index}`}>
-                          <span className={`ap-dot rt-${String(entry.status).toLowerCase()}`} />
+                          <span className={`ap-dot rt-${String(entry.status).toLowerCase().replace(/\s+/g, "-")}`} />
                           <strong>{entry.status}</strong>
                           <span className="ap-muted">{formatDate(entry.changedAt)}</span>
                         </li>

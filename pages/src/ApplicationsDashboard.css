@@ -8,7 +8,7 @@
 /* Status summary (count per status, also used as the filter) */
 .status-summary {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.75rem;
 }
 
@@ -121,6 +121,13 @@
   color: #1d4ed8;
 }
 
+.status-under-review {
+  background-color: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+
+
 .status-interview {
   background-color: #fffbeb;
   border-color: #fde68a;
@@ -163,19 +170,6 @@
 .applications-empty-link {
   display: inline-block;
   text-decoration: none;
-}
-
-/* Responsive */
-@media (max-width: 850px) {
-  .status-summary {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .status-summary {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .status-withdrawn {

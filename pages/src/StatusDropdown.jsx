@@ -1,9 +1,9 @@
-const OPTIONS = ["Applied", "Interview", "Offered", "Rejected"];
+const OPTIONS = ["Applied", "Under Review", "Interview", "Offered", "Rejected"];
 
 function StatusDropdown({ status, disabled, onChange }) {
   return (
     <select
-      className={`rt-status-select rt-${String(status).toLowerCase()}`}
+      className={`rt-status-select rt-${String(status).toLowerCase().replace(/\s+/g, "-")}`}
       value={status}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}

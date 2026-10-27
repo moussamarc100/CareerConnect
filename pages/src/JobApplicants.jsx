@@ -4,7 +4,7 @@ import RecruiterLayout from "./RecruiterLayout";
 import ApplicantsTable from "./ApplicantsTable";
 import "./JobApplicants.css";
 
-const FILTERS = ["All", "Applied", "Interview", "Offered", "Rejected"];
+const FILTERS = ["All", "Applied", "Under Review", "Interview", "Offered", "Rejected"];
 
 function JobApplicants() {
   const { id } = useParams();

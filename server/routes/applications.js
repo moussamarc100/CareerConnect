@@ -202,7 +202,7 @@ router.patch("/:id/withdraw", requireLogin, (req, res) => {
     }
 });
 
-const ALLOWED_STATUSES = ["Interview", "Offered", "Rejected"];
+const ALLOWED_STATUSES = ["Under Review", "Interview", "Offered", "Rejected"];
 
 function getRecruiter(req) {
     const users = readData("users");

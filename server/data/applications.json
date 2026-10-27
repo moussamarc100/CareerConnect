@@ -4,7 +4,8 @@
     "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
     "jobId": "job-1",
     "status": "Applied",
-    "appliedAt": "2026-10-18T14:05:00.000Z"
+    "appliedAt": "2026-10-18T14:05:00.000Z",
+    "notes": "we"
   },
   {
     "id": "app-2",

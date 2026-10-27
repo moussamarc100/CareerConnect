@@ -132,7 +132,7 @@ router.get("/:id/applications", requireLogin, (req, res) => {
                     headline: profile && profile.headline ? profile.headline : "",
                     appliedAt: application.appliedAt,
                     status: application.status,
-                    resumeUrl: application.resumeUrl || "",
+                    resumeUrl: application.resumeId ? `/api/applications/${application.id}/resume` : "",
                     history: getHistory(application),
                     // Older applications have no fields yet, so use empty defaults.
                     shortlisted: application.shortlisted === true,

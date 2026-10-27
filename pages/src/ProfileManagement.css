@@ -505,3 +505,51 @@ body {
   color: #6b7280;
   cursor: not-allowed;
 }
+
+/* Resume card: current file + View / Replace / Delete */
+.file-dropzone.dragging {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
+
+.selected-file-banner {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.file-details {
+  display: flex;
+  flex-direction: column;
+  word-break: break-all;
+}
+
+.resume-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.btn-small {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  text-decoration: none;
+  display: inline-block;
+  line-height: 1.4;
+}
+
+.btn-danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.btn-danger:hover {
+  background-color: #fef2f2;
+}
+
+button:disabled.btn-secondary,
+.btn-secondary[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+

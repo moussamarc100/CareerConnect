@@ -5,13 +5,15 @@ const {
     validateProfileUpdate,
     USER_FIELDS,
 } = require("../utils/profileValidation");
-const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
+const {
+    saveResumeFile,
+    removeResumeIfUnused,
+    sendResumeFile,
+} = require("../utils/resumeStorage");
 
-// Uploaded resumes are saved here; the profile only stores the file name.
-const RESUME_DIR = path.join(__dirname, "..", "uploads", "resumes");
-fs.mkdirSync(RESUME_DIR, { recursive: true });
+// Uploaded resumes are saved on disk; the profile only stores their id and name.
 
 const ALLOWED_RESUME_EXTENSIONS = [".pdf", ".doc", ".docx"];
 
@@ -171,19 +173,16 @@ router.post("/resume", requireLogin, receiveResume, (req, res) => {
 
         const extension = path.extname(req.file.originalname).toLowerCase();
         const resumeId = `resume-${user.id}-${Date.now()}${extension}`;
-        fs.writeFileSync(path.join(RESUME_DIR, resumeId), req.file.buffer);
+        saveResumeFile(resumeId, req.file.buffer);
 
-        // Remove the previous resume file, if any.
-        if (currentProfile.resumeId) {
-            fs.unlink(path.join(RESUME_DIR, path.basename(currentProfile.resumeId)), () => {});
-        }
-
+        const now = new Date().toISOString();
         const updatedProfile = {
             ...currentProfile,
             userId: user.id,
             resumeId,
             resumeName: req.file.originalname,
-            updatedAt: new Date().toISOString(),
+            resumeUploadedAt: now,
+            updatedAt: now,
         };
 
         if (profileIndex === -1) {
@@ -193,13 +192,74 @@ router.post("/resume", requireLogin, receiveResume, (req, res) => {
         }
         writeData("profiles", profiles);
 
+        // Replacing a resume removes the old file (unless an application uses it).
+        removeResumeIfUnused(currentProfile.resumeId, readData("applications"));
+
         return res.json({
             message: "Resume uploaded successfully.",
             resumeName: updatedProfile.resumeName,
+            resumeUploadedAt: updatedProfile.resumeUploadedAt,
         });
     } catch (error) {
         console.error("Could not save resume:", error.message);
         return res.status(500).json({ message: "Could not save your resume." });
+    }
+});
+
+// GET /api/profile/resume -> the job seeker's own resume file
+router.get("/resume", requireLogin, (req, res) => {
+    try {
+        const users = readData("users");
+        const user = users.find((account) => account.id === req.session.userId);
+
+        if (!user || user.role !== "employee") {
+            return res.status(403).json({ message: "Only job seekers have a resume." });
+        }
+
+        const profile = readData("profiles").find((entry) => entry.userId === user.id);
+
+        if (!profile || !profile.resumeId) {
+            return res.status(404).json({ message: "You have not uploaded a resume yet." });
+        }
+
+        return sendResumeFile(res, profile.resumeId, profile.resumeName);
+    } catch (error) {
+        console.error("Could not load resume:", error.message);
+        return res.status(500).json({ message: "Could not load your resume." });
+    }
+});
+
+// DELETE /api/profile/resume -> remove the resume from the job seeker's profile
+router.delete("/resume", requireLogin, (req, res) => {
+    try {
+        const users = readData("users");
+        const user = users.find((account) => account.id === req.session.userId);
+
+        if (!user) {
+            return res.status(404).json({ message: "Account not found." });
+        }
+
+        if (user.role !== "employee") {
+            return res.status(403).json({ message: "Only job seekers can delete a resume." });
+        }
+
+        const profiles = readData("profiles");
+        const profileIndex = profiles.findIndex((entry) => entry.userId === user.id);
+
+        if (profileIndex === -1 || !profiles[profileIndex].resumeId) {
+            return res.status(404).json({ message: "You have no resume to delete." });
+        }
+
+        const { resumeId, resumeName, resumeUploadedAt, ...rest } = profiles[profileIndex];
+        profiles[profileIndex] = { ...rest, updatedAt: new Date().toISOString() };
+        writeData("profiles", profiles);
+
+        removeResumeIfUnused(resumeId, readData("applications"));
+
+        return res.json({ message: "Resume deleted." });
+    } catch (error) {
+        console.error("Could not delete resume:", error.message);
+        return res.status(500).json({ message: "Could not delete your resume." });
     }
 });
 

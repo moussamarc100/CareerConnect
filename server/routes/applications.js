@@ -3,6 +3,7 @@ const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
 const { notifyStatusChange } = require("../utils/notifications");
+const { sendResumeFile } = require("../utils/resumeStorage");
 
 const router = express.Router();
 
@@ -276,6 +277,38 @@ router.patch("/:id/status", requireLogin, (req, res) => {
     } catch (error) {
         console.error("Could not update application status:", error.message);
         return res.status(500).json({ message: "Could not update the application status." });
+    }
+});
+
+// GET /api/applications/:id/resume -> the resume submitted with an application.
+// Only the recruiter who owns the job posting can open it.
+router.get("/:id/resume", requireLogin, (req, res) => {
+    try {
+        const recruiter = getRecruiter(req);
+        if (!recruiter) {
+            return res.status(403).json({ message: "Only recruiters can view applicant resumes." });
+        }
+
+        const application = readData("applications").find((item) => item.id === req.params.id);
+        if (!application) {
+            return res.status(404).json({ message: "Application not found." });
+        }
+
+        const job = readData("jobs").find((item) => item.id === application.jobId);
+        if (!job || job.recruiterId !== recruiter.id) {
+            return res.status(403).json({
+                message: "You can only view resumes for your own postings.",
+            });
+        }
+
+        if (application.status === "Withdrawn" || !application.resumeId) {
+            return res.status(404).json({ message: "No resume is available for this application." });
+        }
+
+        return sendResumeFile(res, application.resumeId, application.resumeName);
+    } catch (error) {
+        console.error("Could not load applicant resume:", error.message);
+        return res.status(500).json({ message: "Could not load the resume." });
     }
 });
 

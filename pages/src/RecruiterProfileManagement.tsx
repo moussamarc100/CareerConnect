@@ -1,11 +1,12 @@
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './RecruiterProfileManagement.css';
 
 
 interface RecruiterProfile {
   fullName: string;
+
   email: string; // read-only: the server refuses edits to email
   phone: string;
   jobTitle: string;
@@ -234,6 +235,19 @@ const RecruiterProfileManagement: React.FC = () => {
               </svg>
               <span>Company Logo</span>
             </a>
+            {/* Job postings (same pages as the recruiter top bar) */}
+            <Link to="/recruiter/jobs" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>My Postings</span>
+            </Link>
+            <Link to="/recruiter/jobs/new" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>New Posting</span>
+            </Link>
           </nav>
         </div>
 

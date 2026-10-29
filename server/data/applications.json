@@ -27,5 +27,67 @@
     "jobId": "job-4",
     "status": "Rejected",
     "appliedAt": "2026-09-15T11:10:00.000Z"
+  },
+  {
+    "id": "app-1793025184511",
+    "userId": "de3e0842-e638-445e-bf1c-667693f35444",
+    "jobId": "job-1",
+    "resumeId": "resume-de3e0842-e638-445e-bf1c-667693f35444-1793025147578.pdf",
+    "resumeName": "Untitled document (1).pdf",
+    "coverNote": "because",
+    "notes": "",
+    "shortlisted": false,
+    "recruiterNotes": "",
+    "status": "Withdrawn",
+    "history": [
+      {
+        "status": "Applied",
+        "changedAt": "2026-10-26T14:33:04.511Z"
+      },
+      {
+        "status": "Withdrawn",
+        "changedAt": "2026-10-26T14:33:18.066Z",
+        "changedBy": "de3e0842-e638-445e-bf1c-667693f35444"
+      }
+    ],
+    "appliedAt": "2026-10-26T14:33:04.511Z"
+  },
+  {
+    "id": "app-1793025215826",
+    "userId": "de3e0842-e638-445e-bf1c-667693f35444",
+    "jobId": "job-1",
+    "resumeId": "resume-de3e0842-e638-445e-bf1c-667693f35444-1793025147578.pdf",
+    "resumeName": "Untitled document (1).pdf",
+    "coverNote": "bcz",
+    "notes": "",
+    "shortlisted": false,
+    "recruiterNotes": "",
+    "status": "Applied",
+    "history": [
+      {
+        "status": "Applied",
+        "changedAt": "2026-10-26T14:33:35.826Z"
+      }
+    ],
+    "appliedAt": "2026-10-26T14:33:35.826Z"
+  },
+  {
+    "id": "app-1793025402410",
+    "userId": "de3e0842-e638-445e-bf1c-667693f35444",
+    "jobId": "1875b8ea-2f80-4315-9576-ad2a7ba84aa4",
+    "resumeId": "resume-de3e0842-e638-445e-bf1c-667693f35444-1793025147578.pdf",
+    "resumeName": "Untitled document (1).pdf",
+    "coverNote": "",
+    "notes": "",
+    "shortlisted": true,
+    "recruiterNotes": "This guy is good",
+    "status": "Applied",
+    "history": [
+      {
+        "status": "Applied",
+        "changedAt": "2026-10-26T14:36:42.410Z"
+      }
+    ],
+    "appliedAt": "2026-10-26T14:36:42.410Z"
   }
 ]

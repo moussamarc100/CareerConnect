@@ -13,5 +13,42 @@
     "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$4t3fwKLbSWnzMoN8595MnQ$5fQp41u/pv6Wr/pz8qPEYPgQAp43cyDVPP74Tg//2Dg",
     "role": "employer",
     "companyName": "INcorporate"
+  },
+  {
+    "id": "a06d54ad-1967-45f8-851c-edea654912cb",
+    "fullName": "marc",
+    "email": "marc@marc.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$DuvU/iYJAmhN8x91UhvAgw$6mgnm3vdqxApPVTipnMC4wj9gYhbtR8NZeJlnV+ufA8",
+    "role": "employee"
+  },
+  {
+    "id": "ced6e9ef-6544-44d2-8272-7bb7e0d2235b",
+    "fullName": "testr",
+    "email": "testr@testr.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$S7ZWNJUbxL9KnAqC/luU+w$8dlVjeBcEZtxNl6fjdVuPEd/xdufdDvFxnwcIf3pCZE",
+    "role": "employer",
+    "companyName": "testr.inc"
+  },
+  {
+    "id": "d3d902a8-a1a7-46fd-911f-b984850e905d",
+    "fullName": "wiwi",
+    "email": "wiwi1234@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$6bzTTF5dhcO6jvNFXYkZiA$ziEmn80Y8U93oWJgjiAdMwmweKaW903Fj0OdOY6y0TA",
+    "role": "employee"
+  },
+  {
+    "id": "c0d3665c-ece4-490d-b035-2eed3fb69d0a",
+    "fullName": "lolo",
+    "email": "lolo@gmail.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$j3t+6xTm/n6VxQSKZWJpyA$1W/Tmisa2hUodsfDQmQzlfk0sGT5dvGfRyl7QL3QwyI",
+    "role": "employer",
+    "companyName": "lolo"
+  },
+  {
+    "id": "de3e0842-e638-445e-bf1c-667693f35444",
+    "fullName": "test",
+    "email": "test@test.com",
+    "passwordHash": "$argon2id$v=19$m=65536,p=4,t=3$USPrPxfW0UcjwSfno7BQ9Q$kM0Hb84t0Y7sfdEN+qro3i2uLBlxDS80ySVilzU7acU",
+    "role": "employee"
   }
 ]

@@ -177,3 +177,14 @@
   border-color: #cbd5e1;
   color: #475569;
 }
+
+/* Weekly activity: scroll on small screens rather than squeeze the labels. */
+.activity-range { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.activity-range select { padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; background: white; }
+.activity-chart-scroll { overflow-x: auto; }
+.activity-chart { display: flex; gap: 0.75rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+.activity-week { flex: 1; min-width: 52px; text-align: center; }
+.activity-count { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+.activity-track { height: 140px; display: flex; align-items: flex-end; border-bottom: 1px solid #94a3b8; }
+.activity-bar { width: 100%; max-width: 52px; margin: 0 auto; background: #2563eb; border-radius: 4px 4px 0 0; }
+.activity-date { display: block; margin-top: 0.5rem; font-size: 0.75rem; white-space: nowrap; }

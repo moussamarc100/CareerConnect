@@ -6,6 +6,7 @@ import './ProfileManagement.css';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ApplicationsDashboard.css';
 import StatusBadge from './StatusBadge';
+import ApplicationActivity from './ApplicationActivity';
 import StatusSummary from './StatusSummary';
 import NotesPanel from './NotesPanel';
 import { APPLICATION_STATUSES, Application, StatusFilter } from './applicationStatus';
@@ -234,6 +235,8 @@ const ApplicationsDashboard: React.FC = () => {
                 onSelect={setStatusFilter}
               />
             </section>
+
+            <ApplicationActivity applications={applications} />
 
             {/* Card 2: The applications list */}
             <section className="card-section">

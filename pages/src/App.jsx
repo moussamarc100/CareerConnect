@@ -12,6 +12,7 @@ import ApplicationsDashboard from "./ApplicationsDashboard";
 import JobForm from "./JobForm";
 import RecruiterJobsList from "./RecruiterJobsList";
 import JobApplicants from "./JobApplicants";
+import CandidateDetail from "./CandidateDetail";
 import JobDetails from "./JobDetails";
 
 
@@ -37,6 +38,7 @@ function App() {
         <Route path="/recruiter/jobs/new" element={<JobForm />} />
         <Route path="/recruiter/jobs/:id/edit" element={<JobForm />} />
         <Route path="/recruiter/jobs/:id/applicants" element={<JobApplicants />} />
+        <Route path="/recruiter/jobs/:id/applicants/:applicationId" element={<CandidateDetail />} />
       </Routes>
     </BrowserRouter>
   );

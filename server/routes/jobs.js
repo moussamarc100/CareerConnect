@@ -114,6 +114,27 @@ router.get("/:id", requireLogin, (req, res) => {
     }
 });
 
+// One applicant as the recruiter sees them (shared by the list and the detail view).
+function buildApplicant(application, users, profiles) {
+    const applicant = users.find((account) => account.id === application.userId);
+    const profile = profiles.find((entry) => entry.userId === application.userId);
+
+    return {
+        id: application.id,
+        applicantName: applicant ? applicant.fullName : "Unknown applicant",
+        applicantEmail: applicant ? applicant.email : "",
+        headline: profile && profile.headline ? profile.headline : "",
+        coverNote: application.coverNote || "",
+        appliedAt: application.appliedAt,
+        status: application.status,
+        resumeUrl: application.resumeId ? `/api/applications/${application.id}/resume` : "",
+        history: getHistory(application),
+        // Older applications have no fields yet, so use empty defaults.
+        shortlisted: application.shortlisted === true,
+        recruiterNotes: application.recruiterNotes || "",
+    };
+}
+
 router.get("/:id/applications", requireLogin, (req, res) => {
     try {
         const recruiter = getRecruiter(req);
@@ -137,24 +158,7 @@ router.get("/:id/applications", requireLogin, (req, res) => {
 
         const applications = readData("applications")
             .filter((application) => application.jobId === job.id && application.status !== "Withdrawn")
-            .map((application) => {
-                const applicant = users.find((account) => account.id === application.userId);
-                const profile = profiles.find((entry) => entry.userId === application.userId);
-
-                return {
-                    id: application.id,
-                    applicantName: applicant ? applicant.fullName : "Unknown applicant",
-                    applicantEmail: applicant ? applicant.email : "",
-                    headline: profile && profile.headline ? profile.headline : "",
-                    appliedAt: application.appliedAt,
-                    status: application.status,
-                    resumeUrl: application.resumeId ? `/api/applications/${application.id}/resume` : "",
-                    history: getHistory(application),
-                    // Older applications have no fields yet, so use empty defaults.
-                    shortlisted: application.shortlisted === true,
-                    recruiterNotes: application.recruiterNotes || "",
-                };
-            })
+            .map((application) => buildApplicant(application, users, profiles))
             .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
 
         return res.json({
@@ -170,6 +174,48 @@ router.get("/:id/applications", requireLogin, (req, res) => {
     } catch (error) {
         console.error("Could not load applicants:", error.message);
         return res.status(500).json({ message: "Could not load applicants." });
+    }
+});
+
+// GET /api/jobs/:id/applications/:applicationId -> one candidate's full application
+router.get("/:id/applications/:applicationId", requireLogin, (req, res) => {
+    try {
+        const recruiter = getRecruiter(req);
+        if (!recruiter) {
+            return res.status(403).json({ message: "Only recruiters can view applicants." });
+        }
+
+        const job = readData("jobs").find((item) => item.id === req.params.id);
+        if (!job) {
+            return res.status(404).json({ message: "Job posting not found." });
+        }
+
+        if (job.recruiterId !== recruiter.id) {
+            return res.status(403).json({
+                message: "You can only view applicants for your own postings.",
+            });
+        }
+
+        const application = readData("applications").find(
+            (item) => item.id === req.params.applicationId && item.jobId === job.id
+        );
+        if (!application || application.status === "Withdrawn") {
+            return res.status(404).json({ message: "Application not found." });
+        }
+
+        return res.json({
+            job: {
+                id: job.id,
+                title: job.title,
+                company: job.company,
+                location: job.location,
+                status: job.status,
+            },
+            application: buildApplicant(application, readData("users"), readData("profiles")),
+        });
+    } catch (error) {
+        console.error("Could not load application:", error.message);
+        return res.status(500).json({ message: "Could not load the application." });
     }
 });
 

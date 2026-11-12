@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import RecruiterNotes from "./RecruiterNotes";
 import StatusDropdown from "./StatusDropdown";
 
@@ -29,6 +30,7 @@ function getHue(name) {
 
 function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, onNotesSaved }) {
   const [openId, setOpenId] = useState("");
+  const { id: jobId } = useParams();
 
   const toggleHistory = (id) => setOpenId(openId === id ? "" : id);
 
@@ -65,7 +67,12 @@ function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, 
                       {getInitials(application.applicantName)}
                     </span>
                     <div>
-                      <div className="ap-name">{application.applicantName}</div>
+                      <Link
+                        className="ap-name"
+                        to={`/recruiter/jobs/${jobId}/applicants/${application.id}`}
+                      >
+                        {application.applicantName}
+                      </Link>
                       <div className="ap-email">{application.applicantEmail}</div>
                       {application.headline && (
                         <div className="ap-headline">{application.headline}</div>

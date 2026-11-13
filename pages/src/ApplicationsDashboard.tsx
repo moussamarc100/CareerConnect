@@ -8,6 +8,7 @@ import './ApplicationsDashboard.css';
 import StatusBadge from './StatusBadge';
 import ApplicationActivity from './ApplicationActivity';
 import StatusSummary from './StatusSummary';
+import StatsCards from './StatsCards';
 import NotesPanel from './NotesPanel';
 import { APPLICATION_STATUSES, Application, StatusFilter } from './applicationStatus';
 
@@ -222,6 +223,8 @@ const ApplicationsDashboard: React.FC = () => {
           </header>
 
           <div className="profile-form">
+            <StatsCards refreshKey={applications.map(application => application.status).join(',')} />
+
             {/* Card 1: Status counts (also the status filter) */}
             <section className="card-section">
               <div className="card-header">

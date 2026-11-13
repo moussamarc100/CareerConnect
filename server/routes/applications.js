@@ -4,6 +4,7 @@ const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
 const { notifyStatusChange } = require("../utils/notifications");
 const { sendResumeFile } = require("../utils/resumeStorage");
+const { computeStats } = require("../utils/applicationStats");
 
 const router = express.Router();
 
@@ -53,6 +54,28 @@ router.get("/me", requireLogin, (req, res) => {
     } catch (error) {
         console.error("Could not load applications:", error.message);
         return res.status(500).json({ message: "Could not load your applications." });
+    }
+});
+
+// GET /api/applications/me/stats -> summary numbers for the logged-in job seeker only
+router.get("/me/stats", requireLogin, (req, res) => {
+    try {
+        const user = readData("users").find((account) => account.id === req.session.userId);
+
+        if (!user) {
+            return res.status(404).json({ message: "Account not found." });
+        }
+
+        if (user.role !== "employee") {
+            return res.status(403).json({ message: "Only job seekers have application stats." });
+        }
+
+        const mine = readData("applications").filter((application) => application.userId === user.id);
+
+        return res.json({ stats: computeStats(mine) });
+    } catch (error) {
+        console.error("Could not load stats:", error.message);
+        return res.status(500).json({ message: "Could not load your stats." });
     }
 });
 

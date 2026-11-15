@@ -163,6 +163,20 @@ function notifyStatusChange(application, job, status) {
     writeData("notifications", notifications);
 }
 
+// Notify only the owner of the posting, once per submitted application.
+function notifyNewApplication(application, job, applicant) {
+    const notifications = readData("notifications");
+    const added = addNotification(notifications, {
+        userId: job.recruiterId,
+        type: "new-application",
+        key: `new-application:${application.id}`,
+        jobId: job.id,
+        applicationId: application.id,
+        message: `${applicant.fullName || "A job seeker"} applied to "${job.title}".`,
+    });
+    if (added) writeData("notifications", notifications);
+}
+
 module.exports = {
     DEADLINE_REMINDER_DAYS,
     FOLLOW_UP_DAYS,
@@ -172,4 +186,5 @@ module.exports = {
     checkDeadlines,
     checkFollowUps,
     notifyStatusChange,
+    notifyNewApplication,
 };

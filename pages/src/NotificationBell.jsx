@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./NotificationBell.css";
+import { useNavigate } from "react-router-dom";
+import { markNotificationRead, notificationPath } from "./utils/notificationActions";
 
 // How often the bell asks the server for new notifications.
 const REFRESH_MS = 60 * 1000;
@@ -10,8 +12,15 @@ function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const wrapperRef = useRef(null);
+  const navigate = useNavigate();
+  const [isUpdating, setIsUpdating] = useState(false);
+  // Ignore an older refresh if a click has changed the read state since it started.
+  const requestVersion = useRef(0);
+  const updateInProgress = useRef(false);
 
   const loadNotifications = async () => {
+    if (updateInProgress.current) return;
+    const version = ++requestVersion.current;
     try {
       const response = await fetch("/api/notifications", {
         credentials: "same-origin",
@@ -19,15 +28,16 @@ function NotificationBell() {
 
       // The page itself redirects to /login when the user is logged out.
       if (!response.ok) {
-        return;
+        throw new Error("Could not load notifications.");
       }
 
       const result = await response.json();
+      if (version !== requestVersion.current) return;
       setNotifications(result.notifications);
       setUnreadCount(result.unreadCount);
       setErrorMessage("");
     } catch (error) {
-      setErrorMessage("Could not load notifications.");
+      if (version === requestVersion.current) setErrorMessage("Could not load notifications.");
     }
   };
 
@@ -52,22 +62,34 @@ function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
-  const handleToggle = async () => {
-    const opening = !isOpen;
-    setIsOpen(opening);
+  const handleToggle = () => {
+    setIsOpen(!isOpen);
+    // Looking at the list does not mark all notifications as read.
+    if (!isOpen) loadNotifications();
+  };
 
-    // Opening the panel marks everything as read.
-    // New items stay highlighted until the next refresh.
-    if (opening && unreadCount > 0) {
-      setUnreadCount(0);
-      try {
-        await fetch("/api/notifications/read-all", {
-          method: "PATCH",
-          credentials: "same-origin",
-        });
-      } catch (error) {
-        // Not critical: they will be marked read next time.
+  const handleNotificationClick = async (item) => {
+    if (updateInProgress.current) return;
+    updateInProgress.current = true;
+    setIsUpdating(true);
+    requestVersion.current++;
+    setErrorMessage("");
+    try {
+      const result = await markNotificationRead(item.id);
+      setNotifications(current => current.map(notification =>
+        notification.id === item.id ? result.notification : notification
+      ));
+      setUnreadCount(result.unreadCount);
+      const path = notificationPath(item);
+      if (path) {
+        setIsOpen(false);
+        navigate(path);
       }
+    } catch (error) {
+      setErrorMessage(error.message || "Could not update notification. Please try again.");
+    } finally {
+      updateInProgress.current = false;
+      setIsUpdating(false);
     }
   };
 
@@ -92,7 +114,7 @@ function NotificationBell() {
       {isOpen && (
         <div className="bell-panel">
           <p className="bell-title">Notifications</p>
-          {errorMessage && <p className="bell-empty">{errorMessage}</p>}
+          {errorMessage && <p className="bell-empty" role="alert">{errorMessage}</p>}
           {!errorMessage && notifications.length === 0 && (
             <p className="bell-empty">No notifications yet.</p>
           )}
@@ -102,10 +124,14 @@ function NotificationBell() {
                 key={item.id}
                 className={`bell-item bell-${item.type}${item.read ? "" : " unread"}`}
               >
-                <p>{item.message}</p>
+                <button type="button" className="bell-item-button"
+                  onClick={() => handleNotificationClick(item)} disabled={isUpdating}>
+                <span className="bell-message">{item.message}</span>
+                <span className="bell-read-state">{item.read ? "Read" : "Unread"}</span>
                 <span className="bell-date">
                   {new Date(item.createdAt).toLocaleString()}
                 </span>
+                </button>
               </li>
             ))}
           </ul>

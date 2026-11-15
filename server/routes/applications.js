@@ -2,7 +2,7 @@ const express = require("express");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
-const { notifyStatusChange } = require("../utils/notifications");
+const { notifyStatusChange, notifyNewApplication } = require("../utils/notifications");
 const { sendResumeFile } = require("../utils/resumeStorage");
 const { computeStats } = require("../utils/applicationStats");
 
@@ -149,6 +149,13 @@ router.post("/", requireLogin, (req, res) => {
 
         applications.push(application);
         writeData("applications", applications);
+
+        // The application is already saved. A notification failure must not cancel it.
+        try {
+            notifyNewApplication(application, job, user);
+        } catch (error) {
+            console.error("Could not notify recruiter:", error.message);
+        }
 
         return res.status(201).json({
             message: "Your application was submitted successfully.",

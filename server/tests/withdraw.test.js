@@ -14,6 +14,7 @@ test('US-15: withdraw, refresh, recruiter filtering, and reapply through the rea
     profiles: [{ userId: 'student', resumeId: 'resume-test', resumeName: 'test.pdf' }],
     jobs: [{ id: 'job', recruiterId: 'recruiter', status: 'open', title: 'Test job' }],
     applications: [],
+    notifications: [],
   };
   const app = express();
   app.use(express.json());

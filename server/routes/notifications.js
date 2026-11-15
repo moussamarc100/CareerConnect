@@ -43,4 +43,30 @@ router.patch("/read-all", requireLogin, (req, res) => {
     }
 });
 
+// Mark one notification, checking ownership before changing anything.
+router.patch("/:id/read", requireLogin, (req, res) => {
+    try {
+        const notifications = readData("notifications");
+        const notification = notifications.find(item =>
+            item.id === req.params.id && item.userId === req.session.userId
+        );
+        // Do not reveal whether another user's notification exists.
+        if (!notification) {
+            return res.status(404).json({ message: "Notification not found." });
+        }
+        // Repeated clicks succeed without writing the same change again.
+        if (!notification.read) {
+            notification.read = true;
+            writeData("notifications", notifications);
+        }
+        const unreadCount = notifications.filter(item =>
+            item.userId === req.session.userId && !item.read
+        ).length;
+        return res.json({ notification, unreadCount });
+    } catch (error) {
+        console.error("Could not mark notification as read:", error.message);
+        return res.status(500).json({ message: "Could not update your notification." });
+    }
+});
+
 module.exports = router;

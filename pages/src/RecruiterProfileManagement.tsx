@@ -1,3 +1,4 @@
+import NotificationBell from "./NotificationBell";
 import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
@@ -262,9 +263,12 @@ const RecruiterProfileManagement: React.FC = () => {
       {/* Right Main Content Pane */}
       <main className="softqa-main-content">
         <div className="content-container">
-          <header className="main-header">
+          <header className="main-header header-with-bell">
+            <div>
             <h1>Recruiter Profile</h1>
             <p>Manage your recruiter account and company information for job postings.</p>
+            </div>
+            <NotificationBell />
           </header>
 
           <form onSubmit={handleSubmit} className="profile-form">

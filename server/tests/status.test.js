@@ -57,7 +57,10 @@ test('US-19: recruiter sets "Under Review" and the job seeker sees it', async ()
     // The job seeker sees the new status and gets a notification.
     const mine = await (await request('/api/applications/me')).json();
     assert.equal(mine.applications[0].status, 'Under Review');
-    assert.match(data.notifications[0].message, /Under Review/);
+    // Recruiters now receive a separate notification when an application is submitted.
+    const statusNotice = data.notifications.find(item => item.userId === 'student' && item.type === 'status');
+    assert.ok(statusNotice);
+    assert.match(statusNotice.message, /Under Review/);
 
     // The rest of the pipeline still works from Under Review.
     assert.equal((await request(path, 'recruiter', 'PATCH', { status: 'Interview' })).status, 200);

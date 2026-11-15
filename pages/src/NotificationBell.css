@@ -112,3 +112,12 @@
 .bell-follow-up {
   border-left-color: #7a5af8;
 }
+
+/* A real button gives keyboard users the same action as clicking a notification. */
+.bell-item-button { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; }
+.bell-item-button:focus-visible { outline: 2px solid #1570ef; outline-offset: 3px; }
+.bell-item-button:disabled { cursor: wait; }
+.bell-message { display: block; color: #101828; font-size: 0.9rem; margin-bottom: 0.25rem; }
+.bell-read-state { display: block; color: #475467; font-size: 0.75rem; }
+.bell-new-application { border-left-color: #039855; }
+.bell-panel { max-width: calc(100vw - 2rem); }

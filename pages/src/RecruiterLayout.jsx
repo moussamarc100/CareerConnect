@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import "./recruiter-theme.css";
+import NotificationBell from "./NotificationBell";
 
 function RecruiterLayout({ children }) {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ function RecruiterLayout({ children }) {
             <NavLink to="/recruiter/jobs/new">New posting</NavLink>
             <NavLink to="/recruiter/profile">Profile</NavLink>
           </nav>
+
+          <NotificationBell />
 
           <button className="rt-nav-logout" onClick={handleLogout}>
             Log out

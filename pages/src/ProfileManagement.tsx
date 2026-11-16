@@ -2,6 +2,7 @@ import React, { useState, useEffect, ChangeEvent, DragEvent, FormEvent } from 'r
 import { Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ProfileManagement.css';
+import ResumeFeedback from './ResumeFeedback';
 
 // Mirrors what GET /api/profile returns for an "employee" account.
 interface UserProfile {
@@ -597,6 +598,10 @@ const ProfileManagement: React.FC = () => {
                 </div>
               )}
 
+               
+              {profile.resumeName && (
+                <ResumeFeedback key={`${profile.resumeName}-${profile.resumeUploadedAt}`} />
+              )}
               {isUploadingResume && <p className="sub-text">Uploading...</p>}
               {resumeMessage && <p style={{ color: '#1a7f37', margin: '0.75rem 0 0' }}>{resumeMessage}</p>}
               {resumeError && <p style={{ color: '#b00020', margin: '0.75rem 0 0' }}>{resumeError}</p>}

@@ -204,6 +204,11 @@
   color: #66758b;
 }
 
+.rt-pill.archived {
+  background: #fdf1dc;
+  color: #8a5a12;
+}
+
 .rt-applied {
   background: #e8f0fe;
   color: #2559b8;

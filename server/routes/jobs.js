@@ -94,7 +94,21 @@ router.get("/mine", requireLogin, (req, res) => {
         return res.status(403).json({ message: "Only recruiters can view their postings." });
     }
 
-    const jobs = readData("jobs").filter((job) => job.recruiterId === recruiter.id);
+    // US-21: each posting carries how many applications it has received (withdrawn ones
+    // excluded) and how many are still "Applied", i.e. waiting for the recruiter's review.
+    const applications = readData("applications");
+    const jobs = readData("jobs")
+        .filter((job) => job.recruiterId === recruiter.id)
+        .map((job) => {
+            const active = applications.filter(
+                (application) => application.jobId === job.id && application.status !== "Withdrawn"
+            );
+            return {
+                ...job,
+                applicationCount: active.length,
+                appliedCount: active.filter((application) => application.status === "Applied").length,
+            };
+        });
     return res.json({ jobs });
 });
 

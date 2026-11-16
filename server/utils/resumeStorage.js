@@ -17,6 +17,14 @@ function saveResumeFile(resumeId, buffer) {
     fs.writeFileSync(resumePath(resumeId), buffer);
 }
 
+function readResumeFile(resumeId) {
+    try {
+        return fs.readFileSync(resumePath(resumeId));
+    } catch (error) {
+        return null;
+    }
+}
+
 // A resume file that a submitted application points to is kept, so recruiters can
 // still open it after the job seeker replaces or deletes the profile resume.
 function removeResumeIfUnused(resumeId, applications) {
@@ -43,4 +51,4 @@ function sendResumeFile(res, resumeId, resumeName) {
     return res.sendFile(file);
 }
 
-module.exports = { RESUME_DIR, saveResumeFile, removeResumeIfUnused, sendResumeFile };
+module.exports = { RESUME_DIR, saveResumeFile, readResumeFile, removeResumeIfUnused, sendResumeFile };

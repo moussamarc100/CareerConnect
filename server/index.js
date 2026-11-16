@@ -1,3 +1,10 @@
+const path = require("path");
+
+try {
+    process.loadEnvFile(path.join(__dirname, ".env"));
+} catch (error) {
+}
+
 const express = require("express");
 const session = require("express-session");
 const { randomBytes } = require("crypto");
@@ -25,6 +32,9 @@ app.use(
 
 const authRoutes = require("./routes/auth");
 app.use("/api/auth", authRoutes);
+
+const resumeFeedbackRoutes = require("./routes/resumeFeedback");
+app.use("/api/profile/resume/feedback", resumeFeedbackRoutes);
 
 // View and edit the logged-in user's profile.
 const profileRoutes = require("./routes/profile");

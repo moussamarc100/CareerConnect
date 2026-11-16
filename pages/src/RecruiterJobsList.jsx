@@ -44,7 +44,8 @@ function RecruiterJobsList() {
       setError(data.message || "Could not close the posting.");
       return;
     }
-    setJobs(jobs.map((job) => (job.id === jobId ? data.job : job)));
+    // Keep the counts from the list: the PATCH response only returns the posting itself.
+    setJobs(jobs.map((job) => (job.id === jobId ? { ...job, ...data.job } : job)));
   };
 
   return (
@@ -93,6 +94,16 @@ function RecruiterJobsList() {
                 <p className="jl-meta">
                   <strong>{formatSalary(job.salaryRange)}</strong>
                   <span>Deadline: {formatDeadline(job.deadline)}</span>
+                </p>
+
+                <p className="jl-counts">
+                  <span>
+                    <strong>{job.applicationCount ?? 0}</strong>{" "}
+                    {job.applicationCount === 1 ? "application" : "applications"}
+                  </span>
+                  <span className={job.appliedCount > 0 ? "jl-awaiting" : ""}>
+                    <strong>{job.appliedCount ?? 0}</strong> awaiting review
+                  </span>
                 </p>
               </div>
 

@@ -83,6 +83,25 @@
   font-weight: 600;
 }
 
+/* US-21: application counts on each card */
+.jl-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  color: var(--rt-muted);
+  font-size: 14px;
+}
+
+.jl-counts strong {
+  color: var(--rt-navy);
+  font-weight: 600;
+}
+
+.jl-counts .jl-awaiting strong {
+  color: var(--rt-blue);
+}
+
 .jl-actions {
   display: flex;
   flex-shrink: 0;

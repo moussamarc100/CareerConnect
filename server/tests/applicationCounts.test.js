@@ -1,9 +1,8 @@
-// US-21: application counts on each of the recruiter's postings.
+// US-21: one test per acceptance test (AT-21.1 to AT-21.4).
+// That a recruiter only lists their own postings is already covered by AT-31.3.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { withWorld, getData, makeApplication } = require('./testHelper');
-
-// ---------- US-21: application counts ----------
 
 async function myJob(request, id) {
   const res = await request('/api/jobs/mine', { as: 'recruiterA' });
@@ -56,13 +55,5 @@ test('AT-21.4: changing a status updates the awaiting-review count', async () =>
     const job = await myJob(request, 'jobA');
     assert.equal(job.appliedCount, 1);
     assert.equal(job.applicationCount, 2);
-  });
-});
-
-test('US-21: counts only include the recruiter\'s own postings', async () => {
-  await withWorld(async ({ request }) => {
-    const res = await request('/api/jobs/mine', { as: 'recruiterA' });
-    const ids = (await res.json()).jobs.map((job) => job.id);
-    assert.deepEqual(ids, ['jobA']);
   });
 });

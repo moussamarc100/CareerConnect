@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import "./NotificationBell.css";
 import { useNavigate } from "react-router-dom";
-import { markNotificationRead, notificationPath } from "./utils/notificationActions";
+import {
+  clearReadNotifications,
+  deleteNotification,
+  markNotificationRead,
+  notificationPath,
+} from "./utils/notificationActions";
 
 // How often the bell asks the server for new notifications.
 const REFRESH_MS = 60 * 1000;
@@ -68,23 +73,16 @@ function NotificationBell() {
     if (!isOpen) loadNotifications();
   };
 
-  const handleNotificationClick = async (item) => {
+  // Runs one update request at a time (click, delete or clear) so refreshes
+  // and repeated clicks cannot overwrite each other.
+  const runUpdate = async (action) => {
     if (updateInProgress.current) return;
     updateInProgress.current = true;
     setIsUpdating(true);
     requestVersion.current++;
     setErrorMessage("");
     try {
-      const result = await markNotificationRead(item.id);
-      setNotifications(current => current.map(notification =>
-        notification.id === item.id ? result.notification : notification
-      ));
-      setUnreadCount(result.unreadCount);
-      const path = notificationPath(item);
-      if (path) {
-        setIsOpen(false);
-        navigate(path);
-      }
+      await action();
     } catch (error) {
       setErrorMessage(error.message || "Could not update notification. Please try again.");
     } finally {
@@ -92,6 +90,36 @@ function NotificationBell() {
       setIsUpdating(false);
     }
   };
+
+  const handleNotificationClick = (item) => runUpdate(async () => {
+    const result = await markNotificationRead(item.id);
+    setNotifications(current => current.map(notification =>
+      notification.id === item.id ? result.notification : notification
+    ));
+    setUnreadCount(result.unreadCount);
+    const path = notificationPath(item);
+    if (path) {
+      setIsOpen(false);
+      navigate(path);
+    }
+  });
+
+  // US-29: remove one notification from the list once the server confirms.
+  const handleDelete = (item) => runUpdate(async () => {
+    const result = await deleteNotification(item.id);
+    setNotifications(current => current.filter(notification => notification.id !== item.id));
+    setUnreadCount(result.unreadCount);
+  });
+
+  // US-29: remove every read notification; unread ones stay.
+  const handleClearRead = () => runUpdate(async () => {
+    const result = await clearReadNotifications();
+    const removed = new Set(result.removedIds);
+    setNotifications(current => current.filter(notification => !removed.has(notification.id)));
+    setUnreadCount(result.unreadCount);
+  });
+
+  const hasRead = notifications.some(item => item.read);
 
   return (
     <div className="notification-bell" ref={wrapperRef}>
@@ -113,7 +141,14 @@ function NotificationBell() {
 
       {isOpen && (
         <div className="bell-panel">
-          <p className="bell-title">Notifications</p>
+          <div className="bell-header">
+            <p className="bell-title">Notifications</p>
+            {hasRead && (
+              <button type="button" className="bell-clear" onClick={handleClearRead} disabled={isUpdating}>
+                Clear read
+              </button>
+            )}
+          </div>
           {errorMessage && <p className="bell-empty" role="alert">{errorMessage}</p>}
           {!errorMessage && notifications.length === 0 && (
             <p className="bell-empty">No notifications yet.</p>
@@ -126,11 +161,16 @@ function NotificationBell() {
               >
                 <button type="button" className="bell-item-button"
                   onClick={() => handleNotificationClick(item)} disabled={isUpdating}>
+                {item.type === "interview" && <span className="bell-badge">Interview invitation</span>}
                 <span className="bell-message">{item.message}</span>
                 <span className="bell-read-state">{item.read ? "Read" : "Unread"}</span>
                 <span className="bell-date">
                   {new Date(item.createdAt).toLocaleString()}
                 </span>
+                </button>
+                <button type="button" className="bell-delete" aria-label="Delete notification"
+                  onClick={() => handleDelete(item)} disabled={isUpdating}>
+                  ×
                 </button>
               </li>
             ))}

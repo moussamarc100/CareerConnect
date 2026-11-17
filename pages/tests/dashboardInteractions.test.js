@@ -28,12 +28,24 @@ test('Sprint 3 dashboard interaction acceptance tests', async t => {
   function Location() {
     return React.createElement('output', { id: 'location' }, useLocation().pathname);
   }
-  async function scenario(run, { fail = false, recruiter = false } = {}) {
-    let items = [1, 2, 3].map(id => ({ id: String(id), message: `Notice ${id}`, read: false,
-      type: recruiter ? 'new-application' : 'status', jobId: 'job1', createdAt: '2026-11-15T12:00:00Z' }));
+  async function scenario(run, { fail = false, recruiter = false, types = [], reads = [] } = {}) {
+    let items = [1, 2, 3].map((id, index) => ({ id: String(id), message: `Notice ${id}`, read: Boolean(reads[index]),
+      type: recruiter ? 'new-application' : (types[index] || 'status'), jobId: 'job1', createdAt: '2026-11-15T12:00:00Z' }));
     const calls = [];
     globalThis.fetch = async (url, options = {}) => {
       calls.push({ url, method: options.method || 'GET' });
+      if (options.method === 'DELETE') {
+        if (fail) return { ok: false, status: 500 };
+        const unread = () => items.filter(item => !item.read).length;
+        if (url === '/api/notifications/read') {
+          const removedIds = items.filter(item => item.read).map(item => item.id);
+          items = items.filter(item => !item.read);
+          return { ok: true, json: async () => ({ removedIds, unreadCount: unread() }) };
+        }
+        const id = url.split('/')[3];
+        items = items.filter(item => item.id !== id);
+        return { ok: true, json: async () => ({ removedId: id, unreadCount: unread() }) };
+      }
       if (options.method === 'PATCH') {
         if (fail) return { ok: false, status: 500 };
         const id = url.split('/')[3];
@@ -90,6 +102,56 @@ test('Sprint 3 dashboard interaction acceptance tests', async t => {
       assert.ok(calls.some(call => call.url === '/api/notifications/1/read' && call.method === 'PATCH'));
       assert.equal(document.querySelector('.bell-panel'), null);
     }, { recruiter: true });
+  });
+  await t.test('AT-28.4: an interview notification is highlighted in the bell', async () => {
+    await scenario(async ({ click }) => {
+      await click('.bell-button');
+      const interview = document.querySelector('.bell-item.bell-interview');
+      assert.ok(interview, 'interview item should have the highlight class');
+      assert.match(interview.querySelector('.bell-badge').textContent, /Interview invitation/);
+      // Normal status notifications do not get the highlight or the badge.
+      assert.equal(document.querySelectorAll('.bell-item.bell-status').length, 2);
+      assert.equal(document.querySelectorAll('.bell-badge').length, 1);
+    }, { types: ['interview', 'status', 'status'] });
+  });
+  await t.test('AT-29.1: deleting one notification removes it and lowers the unread badge', async () => {
+    await scenario(async ({ click, calls }) => {
+      await click('.bell-button');
+      assert.equal(document.querySelectorAll('.bell-item').length, 3);
+      await click('.bell-delete');
+      assert.ok(calls.some(call => call.url === '/api/notifications/1' && call.method === 'DELETE'));
+      assert.equal(document.querySelectorAll('.bell-item').length, 2);
+      assert.equal(document.querySelector('.bell-count').textContent, '2');
+      assert.ok(![...document.querySelectorAll('.bell-message')].some(item => item.textContent === 'Notice 1'));
+    });
+  });
+  await t.test('AT-29.2: "Clear read" removes only read notifications and keeps the unread ones', async () => {
+    await scenario(async ({ click, calls }) => {
+      await click('.bell-button');
+      await click('.bell-clear');
+      assert.ok(calls.some(call => call.url === '/api/notifications/read' && call.method === 'DELETE'));
+      assert.equal(document.querySelectorAll('.bell-item').length, 1);
+      assert.equal(document.querySelectorAll('.bell-item.unread').length, 1);
+      assert.equal(document.querySelector('.bell-count').textContent, '1');
+      // Nothing read is left, so the button is hidden.
+      assert.equal(document.querySelector('.bell-clear'), null);
+    }, { reads: [true, true, false] });
+  });
+  await t.test('US-29: "Clear read" is hidden while every notification is unread', async () => {
+    await scenario(async ({ click }) => {
+      await click('.bell-button');
+      assert.equal(document.querySelector('.bell-clear'), null);
+    });
+  });
+  await t.test('US-29: a failed delete keeps the notification and shows a retry message', async () => {
+    await scenario(async ({ click }) => {
+      await click('.bell-button');
+      await click('.bell-delete');
+      assert.equal(document.querySelectorAll('.bell-item').length, 3);
+      assert.equal(document.querySelector('.bell-count').textContent, '3');
+      assert.match(document.querySelector('[role="alert"]').textContent, /try again/);
+      assert.equal(document.querySelector('.bell-delete').disabled, false);
+    }, { fail: true });
   });
   await t.test('US-25: chart includes withdrawn submissions, zero weeks, and switches from 4 to 12 bars', async () => {
     const root = createRoot(document.getElementById('root'));

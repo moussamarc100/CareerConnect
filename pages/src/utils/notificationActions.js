@@ -14,3 +14,21 @@ export async function markNotificationRead(id, request = fetch) {
   if (!response.ok) throw new Error('Could not mark notification as read. Please try again.');
   return response.json();
 }
+
+// US-29: delete one notification. The server soft-deletes it, so reminders are not re-created.
+export async function deleteNotification(id, request = fetch) {
+  const response = await request(`/api/notifications/${encodeURIComponent(id)}`, {
+    method: 'DELETE', credentials: 'same-origin',
+  });
+  if (!response.ok) throw new Error('Could not delete notification. Please try again.');
+  return response.json();
+}
+
+// US-29: "Clear read" deletes every read notification of the logged-in user.
+export async function clearReadNotifications(request = fetch) {
+  const response = await request('/api/notifications/read', {
+    method: 'DELETE', credentials: 'same-origin',
+  });
+  if (!response.ok) throw new Error('Could not clear read notifications. Please try again.');
+  return response.json();
+}

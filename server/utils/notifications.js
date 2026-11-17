@@ -152,12 +152,17 @@ function notifyStatusChange(application, job, status) {
     );
     const jobName = job ? `"${job.title}" at ${job.company}` : "a job";
 
+    // US-28: an interview invitation gets its own type and message so the bell can highlight it.
+    // It replaces the generic "status" notification, so each change creates exactly one notification.
+    const isInterview = status === "Interview";
     addNotification(notifications, {
         userId: application.userId,
-        type: "status",
+        type: isInterview ? "interview" : "status",
         jobId: application.jobId,
         applicationId: application.id,
-        message: `Your application for ${jobName} is now: ${status}.`,
+        message: isInterview
+            ? `Interview invitation: your application for ${jobName} has moved to Interview. Watch for next steps from the recruiter.`
+            : `Your application for ${jobName} is now: ${status}.`,
     });
 
     writeData("notifications", notifications);

@@ -94,7 +94,21 @@ router.get("/mine", requireLogin, (req, res) => {
         return res.status(403).json({ message: "Only recruiters can view their postings." });
     }
 
-    const jobs = readData("jobs").filter((job) => job.recruiterId === recruiter.id);
+    // US-21: each posting carries how many applications it has received (withdrawn ones
+    // excluded) and how many are still "Applied", i.e. waiting for the recruiter's review.
+    const applications = readData("applications");
+    const jobs = readData("jobs")
+        .filter((job) => job.recruiterId === recruiter.id)
+        .map((job) => {
+            const active = applications.filter(
+                (application) => application.jobId === job.id && application.status !== "Withdrawn"
+            );
+            return {
+                ...job,
+                applicationCount: active.length,
+                appliedCount: active.filter((application) => application.status === "Applied").length,
+            };
+        });
     return res.json({ jobs });
 });
 
@@ -298,5 +312,55 @@ router.patch("/:id/close", requireLogin, (req, res) => {
 
     return res.json({ message: "Job posting closed.", job });
 });
+
+// US-20: archive / reopen. Both only change job.status, so the posting's applications are
+// untouched. GET /api/jobs only returns "open" postings, which keeps archived ones out of
+// job search, and applying already requires an open posting.
+function changeOwnJobStatus(req, res, { allowedFrom, newStatus, verb, doneMessage }) {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: `Only recruiters can ${verb} job postings.` });
+    }
+
+    const jobs = readData("jobs");
+    const job = jobs.find((item) => item.id === req.params.id);
+
+    if (!job) {
+        return res.status(404).json({ message: "Job posting not found." });
+    }
+
+    if (job.recruiterId !== recruiter.id) {
+        return res.status(403).json({ message: `You can only ${verb} your own postings.` });
+    }
+
+    if (!allowedFrom.includes(job.status)) {
+        return res.status(409).json({ message: `This posting is already ${job.status}.` });
+    }
+
+    job.status = newStatus;
+    writeData("jobs", jobs);
+
+    return res.json({ message: doneMessage, job });
+}
+
+// PATCH /api/jobs/:id/archive -> open or closed posting becomes "archived"
+router.patch("/:id/archive", requireLogin, (req, res) =>
+    changeOwnJobStatus(req, res, {
+        allowedFrom: ["open", "closed"],
+        newStatus: "archived",
+        verb: "archive",
+        doneMessage: "Job posting archived.",
+    })
+);
+
+// PATCH /api/jobs/:id/reopen -> archived (or closed) posting becomes "open" again
+router.patch("/:id/reopen", requireLogin, (req, res) =>
+    changeOwnJobStatus(req, res, {
+        allowedFrom: ["archived", "closed"],
+        newStatus: "open",
+        verb: "reopen",
+        doneMessage: "Job posting reopened.",
+    })
+);
 
 module.exports = router;

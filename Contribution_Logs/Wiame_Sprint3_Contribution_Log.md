@@ -4,10 +4,10 @@
 
 | User story | Issue | Pull request | Hours |
 |---|---|---|---|
-| US-23: Review a candidate's full application before deciding | https://github.com/moussamarc100/CareerConnect/issues/66 | #__ | __ h |
-| US-24: See my application statistics on the dashboard | https://github.com/moussamarc100/CareerConnect/issues/67 | #__ | __ h |
+| US-23: Review a candidate's full application before deciding | https://github.com/moussamarc100/CareerConnect/issues/66 | #78 |  2h |
+| US-24: See my application statistics on the dashboard | https://github.com/moussamarc100/CareerConnect/issues/67 | #77 | 3h |
 
-**Total: __ h**
+**Total:  5h**
 
 ## US-23 - Candidate detail view (recruiter)
 - Added `coverNote` to the applicants API response and a shared `buildApplicant` function (`server/routes/jobs.js`).

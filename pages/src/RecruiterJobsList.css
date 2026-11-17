@@ -102,6 +102,48 @@
   color: var(--rt-blue);
 }
 
+/* US-20: Active / Archived tabs */
+.jl-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.jl-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--rt-border);
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  font: 500 13px "Poppins", sans-serif;
+  cursor: pointer;
+}
+
+.jl-tab.active {
+  background: var(--rt-navy);
+  border-color: var(--rt-navy);
+  color: #fff;
+}
+
+.jl-tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--rt-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.jl-tab.active .jl-tab-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
 .jl-actions {
   display: flex;
   flex-shrink: 0;

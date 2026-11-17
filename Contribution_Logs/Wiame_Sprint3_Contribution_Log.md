@@ -25,4 +25,4 @@
 ## Documentation
 - Sprint 3 AI usage log (`AI_Log/Wiame/`).
 - Sprint 3 contribution log (this file).
-- Contribution to the Sprint 3 summary report.
+- Sprint 3 summary report.

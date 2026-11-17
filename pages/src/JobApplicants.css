@@ -325,3 +325,56 @@
 .ap-recruiter-notes { display: grid; gap: 0.5rem; min-width: 180px; }
 .ap-recruiter-notes textarea { width: 100%; min-height: 80px; padding: 0.5rem; font: inherit; box-sizing: border-box; }
 .ap-shortlist-filter { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+
+/* US-22: date range and sort controls */
+.ap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.ap-toolbar .ap-shortlist-filter {
+  margin: 0;
+}
+
+.ap-date-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.ap-date-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rt-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ap-date-filter input,
+.ap-date-filter select {
+  padding: 6px 10px;
+  border: 1px solid var(--rt-border);
+  border-radius: 8px;
+  background: var(--rt-surface);
+  color: var(--rt-text);
+  font: 13px "Poppins", sans-serif;
+}
+
+.ap-clear-dates {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rt-blue);
+  font: 500 13px "Poppins", sans-serif;
+  cursor: pointer;
+}
+
+.ap-clear-dates:hover {
+  text-decoration: underline;
+}

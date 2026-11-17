@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import RecruiterLayout from "./RecruiterLayout";
 import ApplicantsTable from "./ApplicantsTable";
+import { filterApplicants, isInvalidRange } from "./utils/applicantFilters";
 import "./JobApplicants.css";
 
 const FILTERS = ["All", "Applied", "Under Review", "Interview", "Offered", "Rejected"];
@@ -13,6 +14,9 @@ function JobApplicants() {
   const [applications, setApplications] = useState([]);
   const [filter, setFilter] = useState("All");
   const [shortlistedOnly, setShortlistedOnly] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [sort, setSort] = useState("newest");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
@@ -55,10 +59,16 @@ function JobApplicants() {
     return result;
   }, [applications]);
 
-  // Combine the status filter with the shortlist filter.
-  const visible = applications.filter((app) =>
-    (filter === "All" || app.status === filter) && (!shortlistedOnly || app.shortlisted)
-  );
+  // US-22: status, shortlist and date range all combine, then the list is sorted.
+  const badRange = isInvalidRange(fromDate, toDate);
+  const visible = filterApplicants(applications, {
+    status: filter,
+    shortlistedOnly,
+    from: fromDate,
+    to: toDate,
+    sort,
+  });
+  const datesActive = fromDate !== "" || toDate !== "";
 
   const handleStatusChange = async (applicationId, status) => {
     setSavingId(applicationId);
@@ -162,11 +172,43 @@ function JobApplicants() {
             ))}
           </div>
 
-          <label className="ap-shortlist-filter">
-            <input type="checkbox" checked={shortlistedOnly}
-              onChange={event => setShortlistedOnly(event.target.checked)} />
-            Show shortlisted candidates only
-          </label>
+          <div className="ap-toolbar">
+            <label className="ap-shortlist-filter">
+              <input type="checkbox" checked={shortlistedOnly}
+                onChange={event => setShortlistedOnly(event.target.checked)} />
+              Show shortlisted candidates only
+            </label>
+
+            <div className="ap-date-filter">
+              <label>
+                Applied from
+                <input type="date" value={fromDate} max={toDate || undefined}
+                  onChange={(event) => setFromDate(event.target.value)} />
+              </label>
+              <label>
+                to
+                <input type="date" value={toDate} min={fromDate || undefined}
+                  onChange={(event) => setToDate(event.target.value)} />
+              </label>
+              {datesActive && (
+                <button type="button" className="ap-clear-dates"
+                  onClick={() => { setFromDate(""); setToDate(""); }}>
+                  Clear dates
+                </button>
+              )}
+              <label>
+                Sort
+                <select value={sort} onChange={(event) => setSort(event.target.value)}>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {badRange && (
+            <div className="ap-notice error">The "from" date must be on or before the "to" date.</div>
+          )}
 
           {notice && <div className={`ap-notice ${notice.type}`}>{notice.text}</div>}
 
@@ -183,7 +225,7 @@ function JobApplicants() {
                 <p>
                   {applications.length === 0
                     ? "When candidates apply to this posting, they will show up here."
-                    : "Try another filter to see the rest of your applicants."}
+                    : "Try another filter or date range to see the rest of your applicants."}
                 </p>
               </div>
             ) : (

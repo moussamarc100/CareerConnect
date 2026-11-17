@@ -1,1 +1,35 @@
-[]
+[
+  {
+    "id": "d50f7fb1-d20f-48bc-9282-df8e80d9e3d0",
+    "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
+    "type": "follow-up",
+    "message": "You applied to \"Junior Web Developer\" at Acme Tech 29 days ago and haven't heard back. Consider following up with the recruiter.",
+    "key": "follow-up:app-1",
+    "jobId": "job-1",
+    "applicationId": "app-1",
+    "read": false,
+    "createdAt": "2026-11-17T01:42:34.794Z"
+  },
+  {
+    "id": "abb2cd70-bfce-4dc3-a911-be590959b402",
+    "userId": "de3e0842-e638-445e-bf1c-667693f35444",
+    "type": "follow-up",
+    "message": "You applied to \"Junior Web Developer\" at Acme Tech 21 days ago and haven't heard back. Consider following up with the recruiter.",
+    "key": "follow-up:app-1793025215826",
+    "jobId": "job-1",
+    "applicationId": "app-1793025215826",
+    "read": false,
+    "createdAt": "2026-11-17T01:42:34.794Z"
+  },
+  {
+    "id": "b5d3e504-538c-4607-8fef-e19e25133bc6",
+    "userId": "de3e0842-e638-445e-bf1c-667693f35444",
+    "type": "follow-up",
+    "message": "You applied to \"editor\" at conc 21 days ago and haven't heard back. Consider following up with the recruiter.",
+    "key": "follow-up:app-1793025402410",
+    "jobId": "1875b8ea-2f80-4315-9576-ad2a7ba84aa4",
+    "applicationId": "app-1793025402410",
+    "read": false,
+    "createdAt": "2026-11-17T01:42:34.794Z"
+  }
+]

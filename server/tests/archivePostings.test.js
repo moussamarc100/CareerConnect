@@ -1,4 +1,4 @@
-// US-20: archive and reopen job postings.
+// US-20: one test per acceptance test (AT-20.1 to AT-20.4).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { withWorld, getData, makeUser, makeApplication } = require('./testHelper');
@@ -11,8 +11,6 @@ async function searchIds(request, as) {
   return (await res.json()).jobs.map((job) => job.id);
 }
 
-// ---------- US-20: archive and reopen ----------
-
 test('AT-20.1: archiving an open posting removes it from job search', async () => {
   await withWorld(async ({ world, request }) => {
     assert.ok((await searchIds(request, 'seekerA')).includes('jobA'));
@@ -24,6 +22,14 @@ test('AT-20.1: archiving an open posting removes it from job search', async () =
 
     assert.ok(!(await searchIds(request, 'seekerA')).includes('jobA'));
     assert.ok((await searchIds(request, 'seekerA')).includes(world.jobB.id));
+
+    // Nobody can apply to an archived posting.
+    const apply = await request('/api/applications', {
+      as: 'seekerB',
+      method: 'POST',
+      body: { jobId: 'jobA' },
+    });
+    assert.equal(apply.status, 404);
   });
 });
 
@@ -54,6 +60,16 @@ test('AT-20.3: reopening an archived posting puts it back in job search', async 
     assert.equal(res.status, 200);
     assert.equal((await res.json()).job.status, 'open');
     assert.ok((await searchIds(request, 'seekerA')).includes('jobA'));
+
+    // Reopening an already open posting is refused (409) instead of silently succeeding.
+    const again = await request('/api/jobs/jobA/reopen', { as: 'recruiterA', method: 'PATCH' });
+    assert.equal(again.status, 409);
+
+    // A closed posting can be reopened too.
+    await request('/api/jobs/jobA/close', { as: 'recruiterA', method: 'PATCH' });
+    const fromClosed = await request('/api/jobs/jobA/reopen', { as: 'recruiterA', method: 'PATCH' });
+    assert.equal(fromClosed.status, 200);
+    assert.equal(jobStatus('jobA'), 'open');
   });
 });
 
@@ -67,33 +83,10 @@ test('AT-20.4: a recruiter cannot archive or reopen another recruiter\'s posting
     const reopen = await request('/api/jobs/jobB/reopen', { as: 'recruiterA', method: 'PATCH' });
     assert.equal(reopen.status, 403);
     assert.equal(jobStatus('jobB'), 'archived');
-  });
-});
 
-test('US-20: job seekers cannot archive and closed postings can be reopened', async () => {
-  await withWorld(async ({ request }) => {
+    // Job seekers cannot archive at all.
     const seeker = await request('/api/jobs/jobA/archive', { as: 'seekerA', method: 'PATCH' });
     assert.equal(seeker.status, 403);
-
-    await request('/api/jobs/jobA/close', { as: 'recruiterA', method: 'PATCH' });
-    const reopen = await request('/api/jobs/jobA/reopen', { as: 'recruiterA', method: 'PATCH' });
-    assert.equal(reopen.status, 200);
     assert.equal(jobStatus('jobA'), 'open');
-
-    // Reopening an already open posting is rejected instead of silently succeeding.
-    const again = await request('/api/jobs/jobA/reopen', { as: 'recruiterA', method: 'PATCH' });
-    assert.equal(again.status, 409);
-  });
-});
-
-test('US-20: nobody can apply to an archived posting', async () => {
-  await withWorld(async ({ request }) => {
-    await request('/api/jobs/jobB/archive', { as: 'recruiterB', method: 'PATCH' });
-    const res = await request('/api/applications', {
-      as: 'seekerA',
-      method: 'POST',
-      body: { jobId: 'jobB' },
-    });
-    assert.equal(res.status, 404);
   });
 });

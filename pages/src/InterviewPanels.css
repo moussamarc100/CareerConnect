@@ -1,0 +1,61 @@
+/* US-32: interview scheduling (recruiter) and interview invitations (job seeker). */
+.iv-panel {
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #ddd6fe;
+  border-left: 4px solid #7c3aed;
+  border-radius: 10px;
+  background: #faf5ff;
+  color: #1f2937;
+}
+.iv-panel h3, .iv-panel h4 { margin: 0 0 0.5rem; font-size: 1rem; }
+.iv-when { font-weight: 700; color: #4c1d95; }
+.iv-meta { margin: 0.25rem 0; font-size: 0.9rem; }
+.iv-meta a { color: #1d4ed8; word-break: break-all; }
+.iv-badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #e5e7eb;
+  color: #374151;
+}
+.iv-badge.accepted { background: #dcfce7; color: #166534; }
+.iv-badge.declined { background: #fee2e2; color: #991b1b; }
+.iv-badge.pending { background: #fef3c7; color: #92400e; }
+.iv-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; align-items: center; }
+.iv-actions button, .iv-actions a {
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #c4b5fd;
+  background: #fff;
+  color: #4c1d95;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.iv-actions button.primary { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.iv-actions button.active-accept { background: #16a34a; border-color: #16a34a; color: #fff; }
+.iv-actions button.active-decline { background: #dc2626; border-color: #dc2626; color: #fff; }
+.iv-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
+.iv-form { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.iv-row { display: grid; grid-template-columns: 1fr 140px; gap: 0.75rem; }
+@media (max-width: 640px) { .iv-row { grid-template-columns: 1fr; } }
+.iv-field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+.iv-field input, .iv-field select, .iv-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #c4b5fd;
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+  color: #111827;
+}
+.iv-error { color: #b00020; margin: 0.5rem 0 0; }
+.iv-success { color: #166534; margin: 0.5rem 0 0; }
+.iv-tag { display: block; margin-top: 0.3rem; font-size: 0.78rem; font-weight: 600; color: #5b21b6; }
+.iv-upcoming-item + .iv-upcoming-item { margin-top: 1rem; }
+.iv-upcoming-title { margin: 0 0 0.25rem; font-weight: 700; }

@@ -5,6 +5,7 @@ const { readResumeFile } = require("../utils/resumeStorage");
 const { extractResumeText, ResumeTextError } = require("../utils/resumeText");
 const { getResumeFeedback, PROMPT_VERSION } = require("../utils/resumeFeedback");
 const { AiServiceError } = require("../utils/aiClient");
+const { findResume, getPrimaryResume } = require("../utils/resumes");
 
 const router = express.Router();
 
@@ -32,11 +33,24 @@ router.post("/", requireLogin, async (req, res) => {
 
         const profile = readData("profiles").find((entry) => entry.userId === user.id);
 
-        if (!profile || !profile.resumeId) {
+        // US-33: the body may name one of the user's own resumes. Without it, the primary one is used.
+        const requestedId = req.body && req.body.resumeId;
+        let resume;
+
+        if (requestedId !== undefined && requestedId !== null && requestedId !== "") {
+            resume = typeof requestedId === "string" ? findResume(profile, requestedId) : null;
+            if (!resume) {
+                return res.status(404).json({ message: "Resume not found." });
+            }
+        } else {
+            resume = getPrimaryResume(profile);
+        }
+
+        if (!resume) {
             return res.status(400).json({ message: "Please upload your resume before asking for AI feedback." });
         }
 
-        const file = readResumeFile(profile.resumeId);
+        const file = readResumeFile(resume.id);
 
         if (!file) {
             return res.status(400).json({
@@ -46,7 +60,7 @@ router.post("/", requireLogin, async (req, res) => {
 
         let text;
         try {
-            text = await extractResumeText(file, profile.resumeId);
+            text = await extractResumeText(file, resume.id);
         } catch (error) {
             if (error instanceof ResumeTextError) {
                 return res.status(400).json({ message: error.message });
@@ -70,7 +84,9 @@ router.post("/", requireLogin, async (req, res) => {
             aiGenerated: true,
             promptVersion: PROMPT_VERSION,
             generatedAt: new Date().toISOString(),
-            resumeName: profile.resumeName || "",
+            resumeId: resume.id,
+            resumeLabel: resume.label,
+            resumeName: resume.fileName || "",
             feedback,
         });
     } catch (error) {

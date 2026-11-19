@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import RecruiterLayout from "./RecruiterLayout";
 import StatusDropdown from "./StatusDropdown";
 import RecruiterNotes from "./RecruiterNotes";
+import ScheduleInterview from "./ScheduleInterview";
 import "./JobApplicants.css";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -128,12 +129,31 @@ function CandidateDetail() {
 
             <p className="ap-history-title">Resume</p>
             {application.resumeUrl ? (
-              <a className="ap-resume" href={application.resumeUrl} target="_blank" rel="noreferrer">
-                View resume ↗
-              </a>
+              <>
+                <a className="ap-resume" href={application.resumeUrl} target="_blank" rel="noreferrer">
+                  View resume ↗
+                </a>
+                {application.resumeLabel && (
+                  <span className="ap-muted"> · Sent as “{application.resumeLabel}”</span>
+                )}
+              </>
             ) : (
               <span className="ap-muted">No resume</span>
             )}
+
+            <p className="ap-history-title">Interview</p>
+            <ScheduleInterview
+              key={application.interview ? application.interview.scheduledAt : "none"}
+              application={application}
+              onScheduled={(updated) =>
+                setApplication((current) => ({
+                  ...current,
+                  status: updated.status,
+                  history: updated.history,
+                  interview: updated.interview,
+                }))
+              }
+            />
 
             <p className="ap-history-title">Shortlist</p>
             <button type="button" className="ap-history-btn" disabled={saving} onClick={handleShortlist}>

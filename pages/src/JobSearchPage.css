@@ -63,6 +63,8 @@
 .modal-box {
   width: 100%;
   max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-confirmation {

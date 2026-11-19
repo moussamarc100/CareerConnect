@@ -5,6 +5,8 @@ const { getHistory } = require("../utils/applicationHistory");
 const { notifyStatusChange, notifyNewApplication } = require("../utils/notifications");
 const { sendResumeFile } = require("../utils/resumeStorage");
 const { computeStats } = require("../utils/applicationStats");
+const { findResume, getPrimaryResume } = require("../utils/resumes");
+const { publicInterview } = require("../utils/interview");
 
 const router = express.Router();
 
@@ -23,6 +25,8 @@ function buildApplication(application, jobsById) {
         appliedAt: application.appliedAt,
         status: application.status,
         notes: application.notes || "",
+        resumeLabel: application.resumeLabel || application.resumeName || "",
+        interview: publicInterview(application.interview),
     };
 }
 
@@ -124,7 +128,20 @@ router.post("/", requireLogin, (req, res) => {
 
         const profile = readData("profiles").find((entry) => entry.userId === user.id);
 
-        if (!profile || !profile.resumeId) {
+        // US-33: the job seeker may choose one of their own resumes. Otherwise the primary one is used.
+        const requestedResumeId = req.body && req.body.resumeId;
+        let resume;
+
+        if (requestedResumeId !== undefined && requestedResumeId !== null && requestedResumeId !== "") {
+            resume = typeof requestedResumeId === "string" ? findResume(profile, requestedResumeId) : null;
+            if (!resume) {
+                return res.status(400).json({ message: "Please choose one of your own resumes." });
+            }
+        } else {
+            resume = getPrimaryResume(profile);
+        }
+
+        if (!resume) {
             return res.status(400).json({
                 message: "Please upload your resume in your profile before applying.",
             });
@@ -136,8 +153,10 @@ router.post("/", requireLogin, (req, res) => {
             id: `app-${Date.now()}`,
             userId: user.id,
             jobId: job.id,
-            resumeId: profile.resumeId,
-            resumeName: profile.resumeName || null,
+            // A copy of the chosen resume is kept, so renaming or deleting it later changes nothing here.
+            resumeId: resume.id,
+            resumeName: resume.fileName || null,
+            resumeLabel: resume.label || null,
             coverNote,
             notes: "",
             shortlisted: false,

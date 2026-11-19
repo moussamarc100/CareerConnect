@@ -5,12 +5,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import './ProfileManagement.css';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ApplicationsDashboard.css';
+// @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
+import './InterviewPanels.css';
 import StatusBadge from './StatusBadge';
 import ApplicationActivity from './ApplicationActivity';
 import StatusSummary from './StatusSummary';
 import StatsCards from './StatsCards';
 import NotesPanel from './NotesPanel';
-import { APPLICATION_STATUSES, Application, StatusFilter } from './applicationStatus';
+import InterviewCard from './InterviewCard';
+import { isUpcoming } from './utils/interviewFormat';
+import { APPLICATION_STATUSES, Application, Interview, StatusFilter } from './applicationStatus';
 
 // Only what the sidebar badge needs from GET /api/profile.
 interface SidebarProfile {
@@ -103,6 +107,23 @@ const ApplicationsDashboard: React.FC = () => {
         : applications.filter(application => application.status === statusFilter),
     [applications, statusFilter]
   );
+
+  // Interviews that are still ahead for active applications (soonest first).
+  const upcomingInterviews = useMemo(
+    () =>
+      applications
+        .filter(application => application.status === 'Interview' && application.interview && isUpcoming(application.interview))
+        .sort((a, b) =>
+          new Date(a.interview!.scheduledAt).getTime() - new Date(b.interview!.scheduledAt).getTime()),
+    [applications]
+  );
+
+  // The server saved the answer: show it right away.
+  const handleInterviewAnswered = (applicationId: string, interview: Interview) => {
+    setApplications(current =>
+      current.map(application => (application.id === applicationId ? { ...application, interview } : application))
+    );
+  };
 
   // Keep the list in sync after a note is saved or deleted.
   const handleNotesSaved = (applicationId: string, notes: string) => {
@@ -225,6 +246,22 @@ const ApplicationsDashboard: React.FC = () => {
           <div className="profile-form">
             <StatsCards refreshKey={applications.map(application => application.status).join(',')} />
 
+            {/* US-32: interview invitations that are still ahead, with Accept / Decline */}
+            {upcomingInterviews.length > 0 && (
+              <section className="card-section" id="interviews">
+                <div className="card-header">
+                  <h2>Upcoming Interviews</h2>
+                  <p>Answer each invitation and add it to your calendar.</p>
+                </div>
+                {upcomingInterviews.map(application => (
+                  <div className="iv-upcoming-item" key={application.id}>
+                    <p className="iv-upcoming-title">{application.jobTitle}{application.company ? ` · ${application.company}` : ''}</p>
+                    <InterviewCard application={application} onAnswered={handleInterviewAnswered} />
+                  </div>
+                ))}
+              </section>
+            )}
+
             {/* Card 1: Status counts (also the status filter) */}
             <section className="card-section">
               <div className="card-header">
@@ -281,7 +318,14 @@ const ApplicationsDashboard: React.FC = () => {
                       {visibleApplications.map(application => (
                         <React.Fragment key={application.id}>
                           <tr>
-                            <td className="job-title-cell">{application.jobTitle}</td>
+                            <td className="job-title-cell">
+                              {application.jobTitle}
+                              {application.resumeLabel && (
+                                <span className="muted-cell" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 400 }}>
+                                  Resume: {application.resumeLabel}
+                                </span>
+                              )}
+                            </td>
                             <td className="muted-cell">{application.company || '—'}</td>
                             <td className="muted-cell">{formatDate(application.appliedAt)}</td>
                             <td><StatusBadge status={application.status} /></td>

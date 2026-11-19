@@ -7,6 +7,7 @@ import {
   markNotificationRead,
   notificationPath,
 } from "./utils/notificationActions";
+import { formatInterviewDate } from "./utils/interviewFormat";
 
 // How often the bell asks the server for new notifications.
 const REFRESH_MS = 60 * 1000;
@@ -162,7 +163,13 @@ function NotificationBell() {
                 <button type="button" className="bell-item-button"
                   onClick={() => handleNotificationClick(item)} disabled={isUpdating}>
                 {item.type === "interview" && <span className="bell-badge">Interview invitation</span>}
+                {item.type === "interview-reminder" && <span className="bell-badge">Interview reminder</span>}
                 <span className="bell-message">{item.message}</span>
+                {item.interviewAt && (
+                  <span className="bell-interview-time">
+                    Interview: {formatInterviewDate(item.interviewAt)}
+                  </span>
+                )}
                 <span className="bell-read-state">{item.read ? "Read" : "Unread"}</span>
                 <span className="bell-date">
                   {new Date(item.createdAt).toLocaleString()}

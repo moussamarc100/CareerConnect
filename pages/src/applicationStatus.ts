@@ -40,4 +40,16 @@ export interface Application {
   appliedAt: string; // ISO date
   status: ApplicationStatus;
   notes?: string; // private note, only returned to the job seeker who owns the application
+  resumeLabel?: string; // name of the resume that was sent with this application (US-33)
+  interview?: Interview | null; // set when a recruiter scheduled an interview (US-32)
+}
+
+// Mirrors the "interview" object the server sends.
+export interface Interview {
+  scheduledAt: string; // ISO date
+  durationMinutes: number;
+  location: string;
+  message: string;
+  response: 'pending' | 'accepted' | 'declined';
+  respondedAt: string | null;
 }

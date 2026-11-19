@@ -3,6 +3,16 @@ export function notificationPath(notification) {
   if (notification.type === 'new-application' && notification.jobId) {
     return `/recruiter/jobs/${encodeURIComponent(notification.jobId)}/applicants`;
   }
+  // US-32: the recruiter opens the candidate who answered; the job seeker opens My Applications.
+  if (notification.type === 'interview-response' && notification.jobId && notification.applicationId) {
+    return `/recruiter/jobs/${encodeURIComponent(notification.jobId)}/applicants/${encodeURIComponent(notification.applicationId)}`;
+  }
+  // An invitation created by scheduling carries the interview time and opens My Applications,
+  // where the job seeker can answer it. The plain "moved to Interview" status notification
+  // (no interview time) stays in the bell and does not navigate.
+  if ((notification.type === 'interview' && notification.interviewAt) || notification.type === 'interview-reminder') {
+    return '/applications';
+  }
   return null;
 }
 

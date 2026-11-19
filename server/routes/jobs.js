@@ -3,6 +3,7 @@ const { randomUUID } = require("crypto");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
+const { publicInterview } = require("../utils/interview");
 
 const router = express.Router();
 
@@ -142,6 +143,9 @@ function buildApplicant(application, users, profiles) {
         appliedAt: application.appliedAt,
         status: application.status,
         resumeUrl: application.resumeId ? `/api/applications/${application.id}/resume` : "",
+        // The name the job seeker gave this resume when applying (older applications only have the file name).
+        resumeLabel: application.resumeLabel || application.resumeName || "",
+        interview: publicInterview(application.interview),
         history: getHistory(application),
         // Older applications have no fields yet, so use empty defaults.
         shortlisted: application.shortlisted === true,

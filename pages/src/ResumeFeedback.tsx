@@ -5,6 +5,7 @@ import './ResumeFeedback.css';
 interface FeedbackResult {
   aiGenerated: boolean;
   generatedAt: string;
+  resumeLabel?: string;
   feedback: {
     content: string[];
     formatting: string[];
@@ -18,7 +19,13 @@ const CATEGORIES = [
   { key: 'keywords', title: 'Keywords' },
 ] as const;
 
-const ResumeFeedback: React.FC = () => {
+// resumeId: which of the user's resumes to review. Without it the server uses the primary resume.
+interface ResumeFeedbackProps {
+  resumeId?: string;
+  resumeLabel?: string;
+}
+
+const ResumeFeedback: React.FC<ResumeFeedbackProps> = ({ resumeId, resumeLabel }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<FeedbackResult | null>(null);
@@ -31,6 +38,9 @@ const ResumeFeedback: React.FC = () => {
       const response = await fetch('/api/profile/resume/feedback', {
         method: 'POST',
         credentials: 'include',
+        ...(resumeId
+          ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resumeId }) }
+          : {}),
       });
       const body = await response.json().catch(() => ({}));
 
@@ -92,7 +102,7 @@ const ResumeFeedback: React.FC = () => {
       {result && (
         <div className="resume-feedback-result">
           <div className="resume-feedback-header">
-            <h3>Resume feedback</h3>
+            <h3>Resume feedback{result.resumeLabel || resumeLabel ? `: ${result.resumeLabel || resumeLabel}` : ''}</h3>
             <span className="ai-badge">AI-generated</span>
           </div>
 

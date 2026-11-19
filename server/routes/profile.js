@@ -6,39 +6,18 @@ const {
     USER_FIELDS,
 } = require("../utils/profileValidation");
 const path = require("path");
-const multer = require("multer");
+const { randomBytes } = require("crypto");
 const {
     saveResumeFile,
     removeResumeIfUnused,
     sendResumeFile,
 } = require("../utils/resumeStorage");
+const { receiveResume } = require("../utils/resumeUpload");
+const { getResumes, getPrimaryResume, withResumes, MAX_LABEL_LENGTH } = require("../utils/resumes");
 
 // Uploaded resumes are saved on disk; the profile only stores their id and name.
-
-const ALLOWED_RESUME_EXTENSIONS = [".pdf", ".doc", ".docx"];
-
-const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, callback) => {
-        const extension = path.extname(file.originalname).toLowerCase();
-        callback(null, ALLOWED_RESUME_EXTENSIONS.includes(extension));
-    },
-});
-
-// Reads the "resume" file from the form; answers 400 if the upload itself fails.
-function receiveResume(req, res, next) {
-    upload.single("resume")(req, res, (error) => {
-        if (error) {
-            const message =
-                error.code === "LIMIT_FILE_SIZE"
-                    ? "The resume must be 5MB or less."
-                    : "Could not read the uploaded resume.";
-            return res.status(400).json({ message });
-        }
-        next();
-    });
-}
+// The list of named resumes is in routes/resumes.js (US-33). The routes below keep working
+// on the PRIMARY resume, so older code and tests are unaffected.
 
 const router = express.Router();
 
@@ -172,18 +151,25 @@ router.post("/resume", requireLogin, receiveResume, (req, res) => {
         const currentProfile = profileIndex === -1 ? {} : profiles[profileIndex];
 
         const extension = path.extname(req.file.originalname).toLowerCase();
-        const resumeId = `resume-${user.id}-${Date.now()}${extension}`;
+        const resumeId = `resume-${user.id}-${Date.now()}-${randomBytes(3).toString("hex")}${extension}`;
         saveResumeFile(resumeId, req.file.buffer);
 
-        const now = new Date().toISOString();
-        const updatedProfile = {
-            ...currentProfile,
-            userId: user.id,
-            resumeId,
-            resumeName: req.file.originalname,
-            resumeUploadedAt: now,
-            updatedAt: now,
+        // Uploading here replaces the primary resume (or creates it if there is none yet).
+        const resumes = getResumes(currentProfile);
+        const primary = getPrimaryResume(currentProfile);
+        const replacement = {
+            id: resumeId,
+            label: primary
+                ? primary.label
+                : (path.basename(req.file.originalname, extension).slice(0, MAX_LABEL_LENGTH) || "Resume"),
+            fileName: req.file.originalname,
+            uploadedAt: new Date().toISOString(),
+            isPrimary: true,
         };
+        const nextList = primary
+            ? resumes.map((item) => (item.id === primary.id ? replacement : item))
+            : [...resumes, replacement];
+        const updatedProfile = withResumes({ ...currentProfile, userId: user.id }, nextList);
 
         if (profileIndex === -1) {
             profiles.push(updatedProfile);
@@ -250,8 +236,14 @@ router.delete("/resume", requireLogin, (req, res) => {
             return res.status(404).json({ message: "You have no resume to delete." });
         }
 
-        const { resumeId, resumeName, resumeUploadedAt, ...rest } = profiles[profileIndex];
-        profiles[profileIndex] = { ...rest, updatedAt: new Date().toISOString() };
+        // Delete the primary resume; the newest remaining one (if any) becomes primary.
+        const resumeId = profiles[profileIndex].resumeId;
+        let remaining = getResumes(profiles[profileIndex]).filter((item) => item.id !== resumeId);
+        if (remaining.length > 0) {
+            const newest = remaining.reduce((a, b) => (String(b.uploadedAt) > String(a.uploadedAt) ? b : a));
+            remaining = remaining.map((item) => ({ ...item, isPrimary: item.id === newest.id }));
+        }
+        profiles[profileIndex] = withResumes(profiles[profileIndex], remaining);
         writeData("profiles", profiles);
 
         removeResumeIfUnused(resumeId, readData("applications"));

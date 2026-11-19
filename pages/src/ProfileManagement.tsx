@@ -1,8 +1,8 @@
-import React, { useState, useEffect, ChangeEvent, DragEvent, FormEvent } from 'react';
+import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 // @ts-ignore CSS is loaded by the bundler; TypeScript has no CSS module declaration.
 import './ProfileManagement.css';
-import ResumeFeedback from './ResumeFeedback';
+import ResumeManager from './ResumeManager';
 
 // Mirrors what GET /api/profile returns for an "employee" account.
 interface UserProfile {
@@ -35,30 +35,6 @@ const EMPTY_PROFILE: UserProfile = {
   resumeUploadedAt: '',
 };
 
-const RESUME_EXTENSIONS = ['.pdf', '.doc', '.docx'];
-const MAX_RESUME_BYTES = 5 * 1024 * 1024; // 5MB, same limit as the server
-
-// Returns an error message if the file can't be used as a resume, otherwise ''.
-function checkResumeFile(file: File): string {
-  const name = file.name.toLowerCase();
-  if (!RESUME_EXTENSIONS.some(extension => name.endsWith(extension))) {
-    return 'Please choose a PDF, DOC or DOCX file.';
-  }
-  if (file.size > MAX_RESUME_BYTES) {
-    return 'The resume must be 5MB or less.';
-  }
-  return '';
-}
-
-// "Oct 26, 2026" (empty text if there is no valid date).
-function formatUploadDate(value: string): string {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) {
-    return '';
-  }
-  return date.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
 // Turns whatever the server sent into a complete profile (missing fields become empty).
 function normalizeProfile(data: Partial<UserProfile>): UserProfile {
   return {
@@ -74,11 +50,6 @@ const ProfileManagement: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
   const [savedProfile, setSavedProfile] = useState<UserProfile>(EMPTY_PROFILE); // for Cancel
   const [skillsText, setSkillsText] = useState(''); // "React, Node, SQL" while typing
-  const [isUploadingResume, setIsUploadingResume] = useState(false);
-  const [resumeMessage, setResumeMessage] = useState('');
-  const [resumeError, setResumeError] = useState('');
-  const [isDeletingResume, setIsDeletingResume] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -124,114 +95,6 @@ const ProfileManagement: React.FC = () => {
     const { name, value } = e.target;
     setProfile(prev => ({ ...prev, [name]: value }));
     setSaveMessage('');
-  };
-
-  // Checks the file, then sends it to the server (first upload or replacement).
-  const uploadResume = async (file: File) => {
-    setResumeMessage('');
-    setResumeError('');
-
-    const problem = checkResumeFile(file);
-    if (problem) {
-      setResumeError(problem);
-      return;
-    }
-
-    const isReplacing = profile.resumeName !== '';
-    setIsUploadingResume(true);
-
-    const formData = new FormData();
-    formData.append('resume', file);
-
-    try {
-      const response = await fetch('/api/profile/resume', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData,
-      });
-
-      if (response.status === 401) {
-        navigate('/login');
-        return;
-      }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setResumeError(result.message || 'Could not upload your resume.');
-        return;
-      }
-
-      const saved = { resumeName: file.name, resumeUploadedAt: result.resumeUploadedAt || '' };
-      setProfile(prev => ({ ...prev, ...saved }));
-      setSavedProfile(prev => ({ ...prev, ...saved }));
-      setResumeMessage(isReplacing ? 'Resume replaced successfully!' : 'Resume uploaded successfully!');
-    } catch {
-      setResumeError('Could not reach the server. Please try again.');
-    } finally {
-      setIsUploadingResume(false);
-    }
-  };
-
-  // File picked with the file dialog (also used by the "Replace" button).
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const file = input.files && input.files[0];
-    if (file) {
-      await uploadResume(file);
-    }
-    input.value = ''; // lets the user pick the same file again
-  };
-
-  // File dropped on the dropzone.
-  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) {
-      await uploadResume(file);
-    }
-  };
-
-  const handleDeleteResume = async () => {
-    const confirmed = window.confirm(
-      'Delete your resume? You will need to upload a new one before you can apply to jobs.'
-    );
-    if (!confirmed) {
-      return;
-    }
-
-    setResumeMessage('');
-    setResumeError('');
-    setIsDeletingResume(true);
-
-    try {
-      const response = await fetch('/api/profile/resume', {
-        method: 'DELETE',
-        credentials: 'same-origin',
-      });
-
-      if (response.status === 401) {
-        navigate('/login');
-        return;
-      }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setResumeError(result.message || 'Could not delete your resume.');
-        return;
-      }
-
-      const cleared = { resumeName: '', resumeUploadedAt: '' };
-      setProfile(prev => ({ ...prev, ...cleared }));
-      setSavedProfile(prev => ({ ...prev, ...cleared }));
-      setResumeMessage('Resume deleted.');
-    } catch {
-      setResumeError('Could not reach the server. Please try again.');
-    } finally {
-      setIsDeletingResume(false);
-    }
   };
 
   const handleCancel = () => {
@@ -351,7 +214,7 @@ const ProfileManagement: React.FC = () => {
               <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <span>Resume Upload</span>
+              <span>Resumes</span>
             </a>
             <Link to="/jobs" className="nav-item">
               <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -519,92 +382,16 @@ const ProfileManagement: React.FC = () => {
               </div>
             </section>
 
-            {/* Card 2: Resume Upload */}
+            {/* Card 2: Resumes (US-33): several named resumes, one primary, AI feedback on each */}
             <section className="card-section" id="resume">
               <div className="card-header">
-                <h2>Resume Document</h2>
-                <p>Upload a PDF or Word document for recruiters to review. You can replace or delete it at any time.</p>
+                <h2>Resumes</h2>
+                <p>
+                  Keep up to 5 named resumes, mark one as primary and choose which one to send with each
+                  application. Get AI feedback on any of them.
+                </p>
               </div>
-
-              {/* One hidden input is used by the dropzone and by the Replace button. */}
-              <input
-                id="resume-upload"
-                type="file"
-                accept=".pdf,.doc,.docx"
-                onChange={handleFileChange}
-                className="hidden-file-input"
-                disabled={isUploadingResume || isDeletingResume}
-              />
-
-              {!profile.resumeName && (
-                <div
-                  className={`file-dropzone${isDragging ? ' dragging' : ''}`}
-                  onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                >
-                  <label htmlFor="resume-upload" className="dropzone-label">
-                    <div className="upload-icon-badge">
-                      <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                      </svg>
-                    </div>
-                    <div>
-                      <span className="highlight-text">Click to upload</span> or drag and drop
-                    </div>
-                    <div className="sub-text">PDF, DOC, DOCX up to 5MB</div>
-                  </label>
-                </div>
-              )}
-
-              {profile.resumeName && (
-                <div className="selected-file-banner">
-                  <div className="file-info">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <div className="file-details">
-                      <span>{profile.resumeName}</span>
-                      {profile.resumeUploadedAt && (
-                        <span className="sub-text">Uploaded {formatUploadDate(profile.resumeUploadedAt)}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="resume-actions">
-                    <a
-                      href="/api/profile/resume"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary btn-small"
-                    >
-                      View
-                    </a>
-                    <label
-                      htmlFor="resume-upload"
-                      className="btn-secondary btn-small"
-                      aria-disabled={isUploadingResume || isDeletingResume}
-                    >
-                      Replace
-                    </label>
-                    <button
-                      type="button"
-                      className="btn-secondary btn-small btn-danger"
-                      onClick={handleDeleteResume}
-                      disabled={isUploadingResume || isDeletingResume}
-                    >
-                      {isDeletingResume ? 'Deleting...' : 'Delete'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-               
-              {profile.resumeName && (
-                <ResumeFeedback key={`${profile.resumeName}-${profile.resumeUploadedAt}`} />
-              )}
-              {isUploadingResume && <p className="sub-text">Uploading...</p>}
-              {resumeMessage && <p style={{ color: '#1a7f37', margin: '0.75rem 0 0' }}>{resumeMessage}</p>}
-              {resumeError && <p style={{ color: '#b00020', margin: '0.75rem 0 0' }}>{resumeError}</p>}
+              <ResumeManager />
             </section>
 
             {/* Actions Bar */}

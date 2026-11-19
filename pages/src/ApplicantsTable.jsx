@@ -2,6 +2,8 @@ import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import RecruiterNotes from "./RecruiterNotes";
 import StatusDropdown from "./StatusDropdown";
+import "./InterviewPanels.css";
+import { interviewSummary } from "./utils/interviewFormat";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", {
   dateStyle: "medium",
@@ -89,6 +91,9 @@ function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, 
                     disabled={savingId !== ""}
                     onChange={(status) => onStatusChange(application.id, status)}
                   />
+                  {application.interview && application.status === "Interview" && (
+                    <span className="iv-tag">Interview · {interviewSummary(application.interview)}</span>
+                  )}
                 </td>
 
                 <td data-label="Resume">
@@ -103,6 +108,11 @@ function ApplicantsTable({ applications, savingId, onStatusChange, onShortlist, 
                     </a>
                   ) : (
                     <span className="ap-muted">No resume</span>
+                  )}
+                  {application.resumeUrl && application.resumeLabel && (
+                    <span className="ap-muted" style={{ display: "block", fontSize: "0.78rem" }}>
+                      {application.resumeLabel}
+                    </span>
                   )}
                 </td>
 

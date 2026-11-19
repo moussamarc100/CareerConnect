@@ -36,6 +36,10 @@ app.use("/api/auth", authRoutes);
 const resumeFeedbackRoutes = require("./routes/resumeFeedback");
 app.use("/api/profile/resume/feedback", resumeFeedbackRoutes);
 
+// Several named resumes with a primary one (US-33).
+const resumesRoutes = require("./routes/resumes");
+app.use("/api/profile/resumes", resumesRoutes);
+
 // View and edit the logged-in user's profile.
 const profileRoutes = require("./routes/profile");
 app.use("/api/profile", profileRoutes);
@@ -43,6 +47,10 @@ app.use("/api/profile", profileRoutes);
 // Search and filter job postings.
 const jobRoutes = require("./routes/jobs");
 app.use("/api/jobs", jobRoutes);
+
+// Schedule interviews, answer invitations, calendar files (US-32). Mounted first so its paths win.
+const interviewRoutes = require("./routes/interviews");
+app.use("/api/applications", interviewRoutes);
 
 // A job seeker's application history (joined with the job postings).
 const applicationRoutes = require("./routes/applications");

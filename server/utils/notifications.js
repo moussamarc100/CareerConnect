@@ -28,7 +28,10 @@ function hasApplied(applications, userId, jobId) {
 
 // Adds a notification to the list unless one with the same key already exists.
 // Returns true if a new notification was added.
-function addNotification(notifications, { userId, type, message, key = null, jobId = null, applicationId = null }) {
+function addNotification(
+    notifications,
+    { userId, type, message, key = null, jobId = null, applicationId = null, interviewAt = null }
+) {
     if (key && notifications.some((item) => item.key === key)) {
         return false;
     }
@@ -41,6 +44,8 @@ function addNotification(notifications, { userId, type, message, key = null, job
         key,
         jobId,
         applicationId,
+        // Only interview notifications carry a date (the page shows it in the user's local time).
+        ...(interviewAt ? { interviewAt } : {}),
         read: false,
         createdAt: new Date().toISOString(),
     });
@@ -182,7 +187,104 @@ function notifyNewApplication(application, job, applicant) {
     if (added) writeData("notifications", notifications);
 }
 
+// An interview within this many hours of "now" gets a reminder (US-32).
+const INTERVIEW_REMINDER_HOURS = 24;
+const HOUR_MS = 60 * 60 * 1000;
+
+function jobLabel(job) {
+    return job ? `"${job.title}" at ${job.company}` : "a job";
+}
+
+// Tells the job seeker about a new (or changed) interview. This is the ONLY notification
+// for that change, so there is no extra generic "status" notification next to it (US-32).
+function notifyInterviewScheduled(application, job, interview, { rescheduled = false } = {}) {
+    // The application is no longer just "Applied", so its follow-up reminder goes away (US-12).
+    const notifications = readData("notifications").filter(
+        (item) => !(item.type === "follow-up" && item.applicationId === application.id)
+    );
+
+    addNotification(notifications, {
+        userId: application.userId,
+        type: "interview",
+        jobId: application.jobId,
+        applicationId: application.id,
+        interviewAt: interview.scheduledAt,
+        message: rescheduled
+            ? `Your interview for ${jobLabel(job)} was rescheduled. Please check the new time and answer the invitation.`
+            : `You are invited to an interview for ${jobLabel(job)}. Open the details and let the recruiter know if you can attend.`,
+    });
+
+    writeData("notifications", notifications);
+}
+
+// Tells the recruiter who owns the posting how the candidate answered.
+function notifyInterviewResponse(application, job, applicant, response) {
+    const notifications = readData("notifications");
+    const name = (applicant && applicant.fullName) || "A job seeker";
+
+    addNotification(notifications, {
+        userId: job.recruiterId,
+        type: "interview-response",
+        jobId: job.id,
+        applicationId: application.id,
+        interviewAt: application.interview && application.interview.scheduledAt,
+        message: `${name} ${response} the interview for "${job.title}".`,
+    });
+
+    writeData("notifications", notifications);
+}
+
+// One reminder per interview that starts within the next 24 hours, for candidates who have not declined.
+// The key includes the interview time, so a rescheduled interview gets its own reminder.
+// Runs whenever notifications are fetched.
+function checkInterviewReminders(now = new Date()) {
+    const applications = readData("applications").filter(
+        (item) => item.interview && item.status === "Interview"
+    );
+    if (applications.length === 0) {
+        return 0;
+    }
+
+    const jobsById = new Map(readData("jobs").map((job) => [job.id, job]));
+    const notifications = readData("notifications");
+    let created = 0;
+
+    for (const application of applications) {
+        const startsAt = Date.parse(application.interview.scheduledAt);
+        const hoursLeft = (startsAt - now.getTime()) / HOUR_MS;
+
+        if (Number.isNaN(hoursLeft) || hoursLeft <= 0 || hoursLeft > INTERVIEW_REMINDER_HOURS) {
+            continue;
+        }
+        if (application.interview.response === "declined") {
+            continue;
+        }
+
+        const added = addNotification(notifications, {
+            userId: application.userId,
+            type: "interview-reminder",
+            key: `interview-reminder:${application.id}:${application.interview.scheduledAt}`,
+            jobId: application.jobId,
+            applicationId: application.id,
+            interviewAt: application.interview.scheduledAt,
+            message: `Reminder: your interview for ${jobLabel(jobsById.get(application.jobId))} is coming up soon.`,
+        });
+        if (added) {
+            created += 1;
+        }
+    }
+
+    if (created > 0) {
+        writeData("notifications", notifications);
+    }
+    return created;
+}
+
 module.exports = {
+    INTERVIEW_REMINDER_HOURS,
+    notifyInterviewScheduled,
+    notifyInterviewResponse,
+    checkInterviewReminders,
     DEADLINE_REMINDER_DAYS,
     FOLLOW_UP_DAYS,
     daysUntil,

@@ -2,6 +2,10 @@
 
 SOEN 341 — Software Process Team Project, Fall 2026.
 
+## Project wiki
+
+Documentation (architecture, setup, features, process) is in the [project Wiki](https://github.com/moussamarc100/CareerConnect/wiki).
+
 ## Problem and proposed solution
 
 Job seekers often track opportunities, resumes, and application updates across several tools. CareerConnect is a web application intended to centralize these activities and allow recruiters to manage job postings.

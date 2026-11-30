@@ -138,7 +138,7 @@ function JobDetails() {
               </div>
 
               {!isOpen && (
-                <p className="job-closed-note">This job is no longer accepting applications.</p>
+                <p className="job-closed-note">This job is no longer available.</p>
               )}
 
               <div className="job-details-meta">

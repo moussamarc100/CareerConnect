@@ -6,19 +6,9 @@ import "./SavedJobsPage.css";
 import ApplyModal from "./ApplyModal";
 import NotificationBell from "./NotificationBell";
 import useAppliedJobs from "./useAppliedJobs";
+import { buildSearchParams } from "./utils/jobSearchParams";
 
 const EMPTY_FILTERS = { keyword: "", location: "", type: "", minSalary: "" };
-
-// Only the filters that have a value (used for the URL and for the API request).
-function buildParams(activeFilters) {
-  const params = new URLSearchParams();
-  Object.entries(activeFilters).forEach(([key, value]) => {
-    if (value.trim() !== "") {
-      params.set(key, value.trim());
-    }
-  });
-  return params;
-}
 
 function JobSearchPage() {
   // The filters live in the URL (/jobs?keyword=...), so "Back to results" from the
@@ -32,8 +22,14 @@ function JobSearchPage() {
     minSalary: searchParams.get("minSalary") || "",
   };
   const { appliedJobIds, markApplied } = useAppliedJobs();
+  const initialPage = Number(searchParams.get("page")) || 1;
   const [filters, setFilters] = useState(initialFilters);
+  // US#05-SP4: the filters of the last search (the form can be edited without searching yet).
+  const [appliedFilters, setAppliedFilters] = useState(initialFilters);
   const [jobs, setJobs] = useState([]);
+  const [page, setPage] = useState(initialPage);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
@@ -45,12 +41,12 @@ function JobSearchPage() {
     setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Ask the backend for jobs matching the given filters.
-  const loadJobs = async (activeFilters) => {
+  // Ask the backend for one page of jobs matching the given filters (US#05-SP4: paginated).
+  const loadJobs = async (activeFilters, pageNumber = 1) => {
     setIsLoading(true);
     setErrorMessage("");
 
-    const params = buildParams(activeFilters);
+    const params = buildSearchParams(activeFilters, pageNumber);
 
     try {
       const response = await fetch(`/api/jobs?${params.toString()}`, {
@@ -67,10 +63,15 @@ function JobSearchPage() {
       if (!response.ok) {
         setErrorMessage(result.message);
         setJobs([]);
+        setTotal(0);
+        setTotalPages(1);
         return;
       }
 
       setJobs(result.jobs);
+      setTotal(result.total ?? result.jobs.length);
+      setTotalPages(result.totalPages ?? 1);
+      setPage(result.page ?? pageNumber);
     } catch (error) {
       setErrorMessage("Could not reach the server. Please try again.");
     } finally {
@@ -94,7 +95,7 @@ function JobSearchPage() {
 
   // Show the jobs for the filters in the URL (all open jobs if there are none).
   useEffect(() => {
-    loadJobs(initialFilters);
+    loadJobs(initialFilters, initialPage);
     loadSavedJobIds();
   }, []);
 
@@ -137,14 +138,25 @@ function JobSearchPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSearchParams(buildParams(filters), { replace: true });
-    loadJobs(filters);
+    // A new search always starts again at page 1.
+    setAppliedFilters(filters);
+    setSearchParams(buildSearchParams(filters), { replace: true });
+    loadJobs(filters, 1);
   };
 
+  // Used by the Reset button and the "Clear filters" button in the empty state.
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
+    setAppliedFilters(EMPTY_FILTERS);
     setSearchParams({}, { replace: true });
-    loadJobs(EMPTY_FILTERS);
+    loadJobs(EMPTY_FILTERS, 1);
+  };
+
+  // US#05-SP4: move to another page of the same search; the page is kept in the URL too.
+  const goToPage = (pageNumber) => {
+    setSearchParams(buildSearchParams(appliedFilters, pageNumber), { replace: true });
+    loadJobs(appliedFilters, pageNumber);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const formatSalary = (range) => {
@@ -190,7 +202,7 @@ function JobSearchPage() {
                   name="keyword"
                   value={filters.keyword}
                   onChange={handleChange}
-                  placeholder="Title or description"
+                  placeholder="Title, company or description"
                 />
               </div>
               <div className="input-group">
@@ -215,6 +227,7 @@ function JobSearchPage() {
                   <option value="Full-time">Full-time</option>
                   <option value="Part-time">Part-time</option>
                   <option value="Internship">Internship</option>
+                  <option value="Contract">Contract</option>
                 </select>
               </div>
               <div className="input-group">
@@ -240,8 +253,26 @@ function JobSearchPage() {
 
           {errorMessage && <p className="jobs-error">{errorMessage}</p>}
           {isLoading && <p className="jobs-message">Loading...</p>}
-          {!isLoading && !errorMessage && jobs.length === 0 && (
-            <p className="jobs-message">No jobs match your search.</p>
+          {!isLoading && !errorMessage && jobs.length === 0 && total === 0 && (
+            <div className="jobs-empty">
+              <p className="jobs-message">No jobs match your search.</p>
+              <button type="button" className="btn-secondary" onClick={handleReset}>
+                Clear filters
+              </button>
+            </div>
+          )}
+          {!isLoading && !errorMessage && jobs.length === 0 && total > 0 && (
+            <div className="jobs-empty">
+              <p className="jobs-message">There are no jobs on this page.</p>
+              <button type="button" className="btn-secondary" onClick={() => goToPage(1)}>
+                Back to the first page
+              </button>
+            </div>
+          )}
+          {!isLoading && !errorMessage && total > 0 && (
+            <p className="jobs-count">
+              {total} {total === 1 ? "job" : "jobs"} found
+            </p>
           )}
 
           <div className="jobs-results">
@@ -287,6 +318,30 @@ function JobSearchPage() {
               </div>
             ))}
           </div>
+
+          {!isLoading && !errorMessage && totalPages > 1 && (
+            <nav className="jobs-pagination" aria-label="Search result pages">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={page <= 1}
+                onClick={() => goToPage(page - 1)}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={page >= totalPages}
+                onClick={() => goToPage(page + 1)}
+              >
+                Next
+              </button>
+            </nav>
+          )}
 
           {selectedJob && (
             <ApplyModal

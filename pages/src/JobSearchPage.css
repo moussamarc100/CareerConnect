@@ -93,3 +93,30 @@
   cursor: not-allowed;
 }
 
+
+/* US#05-SP4: empty state, result count and pagination */
+.jobs-empty {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.jobs-count {
+  margin: 0.5rem 0 0.75rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.jobs-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.jobs-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

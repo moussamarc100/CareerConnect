@@ -12,7 +12,24 @@ function contains(text, search) {
     return String(text || "").toLowerCase().includes(search.toLowerCase());
 }
 
-// GET /api/jobs?keyword=&location=&type=&minSalary= -> open jobs matching every filter given
+// US#05-SP4: page size used when the request does not give one, and the largest allowed.
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 50;
+
+// Reads a whole number >= 1 from the query string. Missing -> fallback; anything else -> null (invalid).
+function readPositiveInt(text, fallback) {
+    const value = String(text === undefined ? "" : text).trim();
+    if (value === "") {
+        return fallback;
+    }
+    if (!/^\d+$/.test(value) || Number(value) < 1) {
+        return null;
+    }
+    return Number(value);
+}
+
+// GET /api/jobs?keyword=&location=&type=&minSalary=&page=&pageSize=
+// -> one page of open jobs matching every filter given, plus the total count (US#05-SP4)
 router.get("/", requireLogin, (req, res) => {
     try {
         const keyword = String(req.query.keyword || "").trim();
@@ -28,11 +45,29 @@ router.get("/", requireLogin, (req, res) => {
             }
         }
 
-        const jobs = readData("jobs").filter((job) => {
+        const page = readPositiveInt(req.query.page, 1);
+        if (page === null) {
+            return res.status(400).json({ message: "page must be a whole number of 1 or more." });
+        }
+
+        const pageSize = readPositiveInt(req.query.pageSize, DEFAULT_PAGE_SIZE);
+        if (pageSize === null || pageSize > MAX_PAGE_SIZE) {
+            return res.status(400).json({
+                message: `pageSize must be a whole number from 1 to ${MAX_PAGE_SIZE}.`,
+            });
+        }
+
+        // "contains" is a plain text match (no regex), so symbols like %, * or ( in the keyword are safe.
+        const matches = readData("jobs").filter((job) => {
             if (job.status !== "open") {
                 return false;
             }
-            if (keyword && !contains(job.title, keyword) && !contains(job.description, keyword)) {
+            if (
+                keyword &&
+                !contains(job.title, keyword) &&
+                !contains(job.company, keyword) &&
+                !contains(job.description, keyword)
+            ) {
                 return false;
             }
             if (location && !contains(job.location, location)) {
@@ -47,7 +82,12 @@ router.get("/", requireLogin, (req, res) => {
             return true;
         });
 
-        return res.json({ jobs });
+        const total = matches.length;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const start = (page - 1) * pageSize;
+        const jobs = matches.slice(start, start + pageSize);
+
+        return res.json({ jobs, total, page, pageSize, totalPages });
     } catch (error) {
         console.error("Could not load jobs:", error.message);
         return res.status(500).json({ message: "Could not load job postings." });

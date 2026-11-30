@@ -2,7 +2,7 @@
   {
     "phone": "123123123123",
     "location": "in the zone rn",
-    "headline": "always head of line",
+    "headline": "always head of lineasd",
     "bio": "professionally really professional but sometimes even more professional.",
     "skills": [
       "Node.js"
@@ -11,10 +11,26 @@
     "experience": "lots , wbu",
     "linkedinUrl": "https://google.mu",
     "userId": "c0447c78-0d0d-486e-9012-db6937d90c1c",
-    "updatedAt": "2026-11-17T01:43:34.439Z",
-    "resumeId": "resume-c0447c78-0d0d-486e-9012-db6937d90c1c-1794879812243.pdf",
-    "resumeName": "CV Harsh Shewraj for MRU -1.pdf",
-    "resumeUploadedAt": "2026-11-17T01:43:32.244Z"
+    "updatedAt": "2026-11-30T21:07:49.368Z",
+    "resumes": [
+      {
+        "id": "resume-c0447c78-0d0d-486e-9012-db6937d90c1c-1795122382493-b5313f.pdf",
+        "label": "DEV CV",
+        "fileName": "CV Harsh Shewraj for MRU .pdf",
+        "uploadedAt": "2026-11-19T21:06:22.494Z",
+        "isPrimary": false
+      },
+      {
+        "id": "resume-c0447c78-0d0d-486e-9012-db6937d90c1c-1796069825551-dd4359.pdf",
+        "label": "Main FULL",
+        "fileName": "CV Harsh Shewraj + Work Permit-1.pdf",
+        "uploadedAt": "2026-11-30T20:17:05.552Z",
+        "isPrimary": true
+      }
+    ],
+    "resumeId": "resume-c0447c78-0d0d-486e-9012-db6937d90c1c-1796069825551-dd4359.pdf",
+    "resumeName": "CV Harsh Shewraj + Work Permit-1.pdf",
+    "resumeUploadedAt": "2026-11-30T20:17:05.552Z"
   },
   {
     "jobTitle": "asdasd",

@@ -76,7 +76,9 @@ async function generateText(prompt, responseSchema) {
     }
 
     if (!response.ok) {
-        throw new AiServiceError("http_error", `The AI service answered with status ${response.status}.`);
+        const detail = await response.text().catch(() => "");
+         console.error("Gemini error body:", detail);
+         throw new AiServiceError("http_error", `The AI service answered with status ${response.status}.`);
     }
 
     let body;

@@ -51,11 +51,12 @@ async function extractResumeText(buffer, fileName) {
     try {
         raw = extension === ".pdf" ? await extractPdf(buffer) : await extractDocx(buffer);
     } catch (error) {
+        console.error("Resume text extraction failed:", error);
         throw new ResumeTextError(
             "unreadable",
             "We could not read your resume file. Please upload it again as a PDF or DOCX."
         );
-    }
+    } 
 
     const text = cleanText(raw);
 

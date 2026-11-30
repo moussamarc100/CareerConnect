@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   checks:
-    name: Backend tests and frontend build
+    name: Backend tests, static analysis and frontend build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -40,6 +40,12 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+        working-directory: pages
+
+      # Static analysis: oxlint reports unused variables, hook dependency
+      # problems and similar issues. Errors fail the run; warnings are shown in the log.
+      - name: Run static analysis (oxlint)
+        run: npm run lint
         working-directory: pages
 
       - name: Run frontend unit tests

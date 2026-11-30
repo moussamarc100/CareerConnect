@@ -27,6 +27,8 @@ function buildApplication(application, jobsById) {
         notes: application.notes || "",
         resumeLabel: application.resumeLabel || application.resumeName || "",
         interview: publicInterview(application.interview),
+        // US#06-SP4: every status change with its date, for the timeline on My Applications.
+        history: getHistory(application),
     };
 }
 
@@ -110,8 +112,15 @@ router.post("/", requireLogin, (req, res) => {
 
         const job = readData("jobs").find((item) => item.id === jobId);
 
-        if (!job || job.status !== "open") {
+        if (!job) {
             return res.status(404).json({ message: "This job is not available." });
+        }
+
+        // US#06-SP4: a closed or archived posting gets a clear reason instead of a generic 404.
+        if (job.status !== "open") {
+            return res.status(409).json({
+                message: "This job is closed and no longer accepts applications.",
+            });
         }
 
         // Deadline is a date like "2026-12-01"; applying is allowed until the end of that day.
@@ -254,6 +263,21 @@ router.patch("/:id/withdraw", requireLogin, (req, res) => {
 
 const ALLOWED_STATUSES = ["Under Review", "Interview", "Offered", "Rejected"];
 
+// US#06-SP4: an application only moves forward: Applied -> Under Review -> Interview -> Offered.
+// "Rejected" can happen at any stage (even after an offer), and nothing changes after "Rejected".
+const STATUS_ORDER = ["Applied", "Under Review", "Interview", "Offered"];
+const FINAL_STATUSES = ["Rejected"];
+
+function isForwardChange(from, to) {
+    if (FINAL_STATUSES.includes(from)) {
+        return false;
+    }
+    if (to === "Rejected") {
+        return true;
+    }
+    return STATUS_ORDER.indexOf(to) > STATUS_ORDER.indexOf(from);
+}
+
 function getRecruiter(req) {
     const users = readData("users");
     const user = users.find((account) => account.id === req.session.userId);
@@ -298,6 +322,12 @@ router.patch("/:id/status", requireLogin, (req, res) => {
             return res.json({
                 message: "Status unchanged.",
                 application: { id: application.id, status: application.status, history },
+            });
+        }
+
+        if (!isForwardChange(application.status, status)) {
+            return res.status(409).json({
+                message: `An application cannot go from "${application.status}" back to "${status}".`,
             });
         }
 

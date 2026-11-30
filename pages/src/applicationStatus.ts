@@ -42,6 +42,7 @@ export interface Application {
   notes?: string; // private note, only returned to the job seeker who owns the application
   resumeLabel?: string; // name of the resume that was sent with this application (US-33)
   interview?: Interview | null; // set when a recruiter scheduled an interview (US-32)
+  history?: { status: string; changedAt: string }[]; // every status change, oldest first (US#06-SP4)
 }
 
 // Mirrors the "interview" object the server sends.

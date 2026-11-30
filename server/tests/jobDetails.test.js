@@ -108,7 +108,7 @@ test('US-17: applying gives a confirmation, shows as applied, and cannot be repe
     assert.equal(data.applications.length, 1);
 
     // Closed job, unknown job, past deadline and recruiters are refused.
-    assert.equal((await request('/api/applications', 'student', 'POST', { jobId: 'job-closed' })).status, 404);
+    assert.equal((await request('/api/applications', 'student', 'POST', { jobId: 'job-closed' })).status, 409);
     assert.equal((await request('/api/applications', 'student', 'POST', { jobId: 'nope' })).status, 404);
     assert.equal((await request('/api/applications', 'recruiter', 'POST', { jobId: 'job-open' })).status, 403);
     data.jobs.push({ ...data.jobs[0], id: 'job-late', deadline: '2020-01-01' });

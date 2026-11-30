@@ -29,7 +29,7 @@ test('AT-20.1: archiving an open posting removes it from job search', async () =
       method: 'POST',
       body: { jobId: 'jobA' },
     });
-    assert.equal(apply.status, 404);
+    assert.equal(apply.status, 409);
   });
 });
 

@@ -245,3 +245,52 @@
   color: #b91c1c;
   font-size: 0.9rem;
 }
+/* US#06-SP4: status timeline under an application */
+.status-timeline {
+  list-style: none;
+  margin: 0.25rem 0;
+  padding: 0 0 0 0.5rem;
+}
+
+.status-timeline li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0 0.35rem 1.25rem;
+  border-left: 2px solid #e2e8f0;
+}
+
+.status-timeline li:last-child {
+  border-left-color: transparent;
+}
+
+.status-timeline-dot {
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+}
+
+.status-timeline li.current strong {
+  color: #1e3a8a;
+}
+
+.timeline-toggle {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #2563eb;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.timeline-toggle:hover {
+  text-decoration: underline;
+}

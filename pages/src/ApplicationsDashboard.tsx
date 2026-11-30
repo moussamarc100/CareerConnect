@@ -12,6 +12,7 @@ import ApplicationActivity from './ApplicationActivity';
 import StatusSummary from './StatusSummary';
 import StatsCards from './StatsCards';
 import NotesPanel from './NotesPanel';
+import StatusTimeline from './StatusTimeline';
 import InterviewCard from './InterviewCard';
 import { isUpcoming } from './utils/interviewFormat';
 import { APPLICATION_STATUSES, Application, Interview, StatusFilter } from './applicationStatus';
@@ -41,6 +42,7 @@ const ApplicationsDashboard: React.FC = () => {
   const [applications, setApplications] = useState<Application[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
+  const [openTimelineId, setOpenTimelineId] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -328,7 +330,21 @@ const ApplicationsDashboard: React.FC = () => {
                             </td>
                             <td className="muted-cell">{application.company || '—'}</td>
                             <td className="muted-cell">{formatDate(application.appliedAt)}</td>
-                            <td><StatusBadge status={application.status} /></td>
+                            <td>
+                              <StatusBadge status={application.status} />
+                              <button
+                                type="button"
+                                className="timeline-toggle"
+                                aria-expanded={openTimelineId === application.id}
+                                onClick={() =>
+                                  setOpenTimelineId(openTimelineId === application.id ? null : application.id)
+                                }
+                              >
+                                {openTimelineId === application.id
+                                  ? 'Hide timeline'
+                                  : `Timeline (${(application.history || []).length || 1})`}
+                              </button>
+                            </td>
                             <td>
                               <button
                                 type="button"
@@ -350,6 +366,19 @@ const ApplicationsDashboard: React.FC = () => {
                               )}
                             </td>
                           </tr>
+                          {openTimelineId === application.id && (
+                            <tr>
+                              <td colSpan={6}>
+                                <StatusTimeline
+                                  history={
+                                    application.history && application.history.length > 0
+                                      ? application.history
+                                      : [{ status: 'Applied', changedAt: application.appliedAt }]
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          )}
                           {openNotesId === application.id && (
                             <tr>
                               <td colSpan={6}>

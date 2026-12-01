@@ -97,6 +97,7 @@ function JobDetails() {
           <nav className="sidebar-nav">
             <Link to="/profile" className="nav-item">My profile</Link>
             <Link to="/jobs" className="nav-item active">Find jobs</Link>
+            <Link to="/recommended" className="nav-item">Recommended jobs</Link>
             <Link to="/saved-jobs" className="nav-item">Saved jobs</Link>
             <Link to="/applications" className="nav-item">My applications</Link>
           </nav>

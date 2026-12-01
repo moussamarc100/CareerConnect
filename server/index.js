@@ -44,6 +44,9 @@ app.use("/api/profile/resumes", resumesRoutes);
 const profileRoutes = require("./routes/profile");
 app.use("/api/profile", profileRoutes);
 
+const recommendedJobRoutes = require("./routes/recommendedJobs");
+app.use("/api/jobs/recommended", recommendedJobRoutes);
+
 // Search and filter job postings.
 const jobRoutes = require("./routes/jobs");
 app.use("/api/jobs", jobRoutes);

@@ -14,6 +14,7 @@ import RecruiterJobsList from "./RecruiterJobsList";
 import JobApplicants from "./JobApplicants";
 import CandidateDetail from "./CandidateDetail";
 import JobDetails from "./JobDetails";
+import RecommendedJobs from "./RecommendedJobs";
 
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
         <Route path="/profile" element={<ProfileManagement />} />
         <Route path="/recruiter/profile" element={<RecruiterProfileManagement />} />
         <Route path="/jobs" element={<JobSearchPage />} />
+        <Route path="/recommended" element={<RecommendedJobs />} />
         <Route path="/saved-jobs" element={<SavedJobsPage />} />
         <Route path="/applications" element={<ApplicationsDashboard />} />
         <Route path="/jobs/:id" element={<JobDetails />} />

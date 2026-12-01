@@ -1,0 +1,75 @@
+Task 1: AI recommended jobs for job seekers
+
+Purpose of AI Use: I used AI to help me build my first Sprint 4 AI user story: “As a job seeker, I
+want the platform to recommend open jobs that fit my resume and profile so that I can find relevant
+jobs faster.” I needed the AI ranking, a safe fallback when the AI fails, a new endpoint, a
+Recommended page and tests, and I wanted to understand the code.
+
+Prompt: I sent my user story with its acceptance tests and tasks: a ranked list of open jobs
+labelled AI-generated, never showing closed, archived or already applied jobs, a clear error when
+there is no resume or profile, a keyword-based list when the AI fails, and GET
+/api/jobs/recommended with a cache and a rate limit. I asked the AI to help me with this task,and to explain what the code does. I also asked it to check that the work followed
+the story, since the story asks for AI ranking and not only a keyword search.
+
+AI-Suggested Content: The AI suggested a matching file (jobMatching.js) with a versioned
+prompt (v1) that treats the resume, the profile and the jobs as data, and sends at most 40 open
+jobs that the seeker has not applied to. The AI answer is checked against the real job ids, so
+invented, closed or archived jobs are dropped, and at most 10 results are kept. If the AI fails, a
+keyword ranking is used and a notice is shown. It also suggested a 10-minute cache and a
+10-second limit between AI calls per user, the new endpoint, a Recommended page with an
+AI-generated badge, match levels and reasons, and 17 tests with the AI mocked.
+
+Validation: I ran npm test in the server folder and all 136 tests passed. One test checks that the
+recommended route is mounted before /api/jobs in index.js. It failed once, when git stash removed
+my edit of index.js while I switched branches, and I fixed it by restoring the file. I also tested in the
+browser: “could not reach the server” was only the backend not started, “Please wait a few
+seconds” was the rate limit working, and an empty list appeared because my resume was not
+about IT. With an IT resume, I got my recommended jobs. I checked with git status that my .env
+file, test data and test script were not committed.
+
+Decision: I accepted the code. I kept the AI as the main method and the keywords only as a
+fallback, and I kept the limits (40 jobs sent, 10 shown) to protect our API quota. A withdrawn
+application does not count as applied. The server cannot check that the AI’s reasons are true, and
+the cache and rate limit are in memory, so they reset when the server restarts.
+
+Reflection: I learned to never trust an AI answer directly: check every id against the real data, limit
+the sizes, and always have a fallback. I also learned why a cache and a rate limit are needed when
+each click costs an AI call. The AI saved me time, but I had to run the tests and test in the browser
+myself.
+Responsible Person: Chaymae
+
+
+Task 2: AI resume feedback for a specific job, saved and reopened
+Purpose of AI Use: I used AI to help me build my second Sprint 4 user story: the AI resume
+feedback can target a specific job, and the latest feedback is saved and shown again when the job
+seeker comes back. I wanted to understand the code too.
+
+Prompt: I sent my user story with its tasks: an optional job in the feedback request, a new prompt
+version (v2), the latest feedback saved for each resume, a GET endpoint to reopen it, a job picker
+in ResumeFeedback.tsx, cleanup when a resume is deleted, and extended tests. I asked the AI to
+do this task, to give me the steps in order and to explain what the code does.
+AI-Suggested Content: The AI suggested a storage file (feedbackStore.js) that keeps one
+feedback per user and resume, with the job, the prompt version and the date. Prompt v2 adds the
+job title, company and description as data when a job is chosen. The feedback is saved only when
+the AI succeeds, so a failure keeps the old one. It also suggested the GET endpoint, the cleanup
+in both resume delete routes, a “Review for a job” picker with a general option, the saved feedback
+shown again on reopening, and new tests (AT-JF.1 to AT-JF.7) with the AI mocked.
+
+Validation: I ran npm test in the server folder: 146 tests, 145 passed. The one failure was the
+route-order test of my other story, expected because that story was not on this branch yet. The AI
+also fixed two problems: an old resume test failed because its fake storage returned nothing for an
+unknown file, so the feedback store now accepts missing data, and my new test names looked like
+my Sprint 3 tests, so they were renamed. git status showed 11 files instead of 12, because a test
+file was missing, so I added it. I committed feedback.json as an empty list and did not commit my
+.env file, other data files or test script.
+
+Decision: I accepted the code. Only the latest feedback is kept for each resume, it is saved only
+after a successful AI answer, and it is deleted with the resume. The general feedback stays the
+default when no job is chosen. The warning on the page now says that the job description is also
+sent to Google when a job is chosen.
+
+Reflection: I learned how to extend an existing AI route without breaking it: keep the old behavior
+as the default, version the prompt and extend the old tests. I also learned that saved data must be
+deleted with its owner. The AI saved me time, but I had to read the test failures and check my files
+before committing.
+Responsible Person: Chaymae

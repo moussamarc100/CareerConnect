@@ -220,6 +220,12 @@ const ApplicationsDashboard: React.FC = () => {
               </svg>
               <span>Find Jobs</span>
             </Link>
+            <Link to="/recommended" className="nav-item">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.05 2.93a1 1 0 011.9 0l1.7 4.14 4.46.36a1 1 0 01.57 1.75l-3.4 2.9 1.04 4.35a1 1 0 01-1.5 1.09L12 14.9l-3.82 2.62a1 1 0 01-1.5-1.09l1.04-4.35-3.4-2.9a1 1 0 01.57-1.75l4.46-.36 1.7-4.14z" />
+              </svg>
+              <span>Recommended Jobs</span>
+            </Link>
             <Link to="/applications" className="nav-item active">
               <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />

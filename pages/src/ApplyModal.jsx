@@ -87,7 +87,7 @@ function ApplyModal({ job, onClose, onApplied }) {
               <Link to="/applications" className="btn-secondary btn-link-reset">
                 View my applications
               </Link>
-              
+
               <button type="button" className="btn-primary" onClick={onClose}>Close</button>
             </div>
           </>
@@ -121,6 +121,7 @@ function ApplyModal({ job, onClose, onApplied }) {
                       key={selectedResume.id}
                       resumeId={selectedResume.id}
                       resumeLabel={selectedResume.label}
+                      jobId={job.id}
                     />
                   )}
                 </>

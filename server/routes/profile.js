@@ -13,6 +13,7 @@ const {
     sendResumeFile,
 } = require("../utils/resumeStorage");
 const { receiveResume } = require("../utils/resumeUpload");
+const { deleteFeedbackForResume } = require("../utils/feedbackStore");
 const { getResumes, getPrimaryResume, withResumes, MAX_LABEL_LENGTH } = require("../utils/resumes");
 
 // Uploaded resumes are saved on disk; the profile only stores their id and name.
@@ -245,6 +246,7 @@ router.delete("/resume", requireLogin, (req, res) => {
         }
         profiles[profileIndex] = withResumes(profiles[profileIndex], remaining);
         writeData("profiles", profiles);
+        deleteFeedbackForResume(user.id, resumeId);
 
         removeResumeIfUnused(resumeId, readData("applications"));
 

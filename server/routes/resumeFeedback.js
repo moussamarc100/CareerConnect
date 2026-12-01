@@ -6,6 +6,7 @@ const { extractResumeText, ResumeTextError } = require("../utils/resumeText");
 const { getResumeFeedback, PROMPT_VERSION } = require("../utils/resumeFeedback");
 const { AiServiceError } = require("../utils/aiClient");
 const { findResume, getPrimaryResume } = require("../utils/resumes");
+const { getSavedFeedback, saveFeedback } = require("../utils/feedbackStore");
 
 const router = express.Router();
 
@@ -19,35 +20,97 @@ const DEFAULT_AI_ERROR = {
     message: "The AI service could not give feedback right now. Please try again in a moment.",
 };
 
-router.post("/", requireLogin, async (req, res) => {
+function isGiven(value) {
+    return value !== undefined && value !== null && value !== "";
+}
+
+function findJobSeeker(req) {
+    const user = readData("users").find((account) => account.id === req.session.userId);
+
+    if (!user) {
+        return { error: { status: 404, message: "Account not found." } };
+    }
+
+    if (user.role !== "employee") {
+        return { error: { status: 403, message: "Only job seekers can get resume feedback." } };
+    }
+
+    return { user, profile: readData("profiles").find((entry) => entry.userId === user.id) };
+}
+
+function chooseResume(profile, requestedId) {
+    if (isGiven(requestedId)) {
+        return typeof requestedId === "string" ? findResume(profile, requestedId) : null;
+    }
+
+    return getPrimaryResume(profile);
+}
+
+function publicFeedback(record, resume) {
+    return {
+        aiGenerated: true,
+        promptVersion: record.promptVersion,
+        generatedAt: record.generatedAt,
+        resumeId: record.resumeId,
+        resumeLabel: resume.label,
+        resumeName: record.resumeName,
+        jobId: record.jobId,
+        jobTitle: record.jobTitle,
+        feedback: record.feedback,
+    };
+}
+
+router.get("/", requireLogin, (req, res) => {
     try {
-        const user = readData("users").find((account) => account.id === req.session.userId);
+        const { user, profile, error } = findJobSeeker(req);
 
-        if (!user) {
-            return res.status(404).json({ message: "Account not found." });
+        if (error) {
+            return res.status(error.status).json({ message: error.message });
         }
 
-        if (user.role !== "employee") {
-            return res.status(403).json({ message: "Only job seekers can get resume feedback." });
-        }
-
-        const profile = readData("profiles").find((entry) => entry.userId === user.id);
-
-        // US-33: the body may name one of the user's own resumes. Without it, the primary one is used.
-        const requestedId = req.body && req.body.resumeId;
-        let resume;
-
-        if (requestedId !== undefined && requestedId !== null && requestedId !== "") {
-            resume = typeof requestedId === "string" ? findResume(profile, requestedId) : null;
-            if (!resume) {
-                return res.status(404).json({ message: "Resume not found." });
-            }
-        } else {
-            resume = getPrimaryResume(profile);
-        }
+        const resume = chooseResume(profile, req.query.resumeId);
 
         if (!resume) {
+            if (isGiven(req.query.resumeId)) {
+                return res.status(404).json({ message: "Resume not found." });
+            }
+            return res.json({ saved: null });
+        }
+
+        const record = getSavedFeedback(user.id, resume.id);
+
+        return res.json({ saved: record ? publicFeedback(record, resume) : null });
+    } catch (error) {
+        console.error("Could not load saved resume feedback:", error.message);
+        return res.status(500).json({ message: "Could not load your saved feedback." });
+    }
+});
+
+router.post("/", requireLogin, async (req, res) => {
+    try {
+        const { user, profile, error } = findJobSeeker(req);
+
+        if (error) {
+            return res.status(error.status).json({ message: error.message });
+        }
+
+        const body = req.body || {};
+        const resume = chooseResume(profile, body.resumeId);
+
+        if (!resume) {
+            if (isGiven(body.resumeId)) {
+                return res.status(404).json({ message: "Resume not found." });
+            }
             return res.status(400).json({ message: "Please upload your resume before asking for AI feedback." });
+        }
+
+        let job = null;
+        if (isGiven(body.jobId)) {
+            job = typeof body.jobId === "string" ? readData("jobs").find((item) => item.id === body.jobId) : null;
+
+            if (!job || job.status !== "open") {
+                return res.status(404).json({ message: "Job posting not found." });
+            }
         }
 
         const file = readResumeFile(resume.id);
@@ -61,34 +124,43 @@ router.post("/", requireLogin, async (req, res) => {
         let text;
         try {
             text = await extractResumeText(file, resume.id);
-        } catch (error) {
-            if (error instanceof ResumeTextError) {
-                return res.status(400).json({ message: error.message });
+        } catch (extractError) {
+            if (extractError instanceof ResumeTextError) {
+                return res.status(400).json({ message: extractError.message });
             }
-            throw error;
+            throw extractError;
         }
 
         let feedback;
         try {
-            feedback = await getResumeFeedback(text);
-        } catch (error) {
-            if (error instanceof AiServiceError) {
-                console.error("AI resume feedback failed:", error.code, error.message);
-                const answer = AI_ERRORS[error.code] || DEFAULT_AI_ERROR;
+            feedback = await getResumeFeedback(text, job);
+        } catch (aiError) {
+            if (aiError instanceof AiServiceError) {
+                console.error("AI resume feedback failed:", aiError.code, aiError.message);
+                const answer = AI_ERRORS[aiError.code] || DEFAULT_AI_ERROR;
                 return res.status(answer.status).json({ message: answer.message });
             }
-            throw error;
+            throw aiError;
         }
 
-        return res.json({
-            aiGenerated: true,
+        const record = {
+            userId: user.id,
+            resumeId: resume.id,
+            resumeName: resume.fileName || "",
+            jobId: job ? job.id : null,
+            jobTitle: job ? job.title : "",
             promptVersion: PROMPT_VERSION,
             generatedAt: new Date().toISOString(),
-            resumeId: resume.id,
-            resumeLabel: resume.label,
-            resumeName: resume.fileName || "",
             feedback,
-        });
+        };
+
+        try {
+            saveFeedback(record);
+        } catch (saveError) {
+            console.error("Could not save resume feedback:", saveError.message);
+        }
+
+        return res.json(publicFeedback(record, resume));
     } catch (error) {
         console.error("Could not create resume feedback:", error.message);
         return res.status(500).json({ message: "Could not create your resume feedback." });

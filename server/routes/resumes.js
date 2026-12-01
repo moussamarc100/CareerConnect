@@ -5,6 +5,7 @@ const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { receiveResume } = require("../utils/resumeUpload");
 const { saveResumeFile, removeResumeIfUnused, sendResumeFile } = require("../utils/resumeStorage");
+const { deleteFeedbackForResume } = require("../utils/feedbackStore");
 const {
     MAX_RESUMES,
     getResumes,
@@ -204,6 +205,7 @@ router.delete("/:id", requireLogin, requireJobSeeker, (req, res) => {
         }
 
         const updated = saveResumes(req.user.id, remaining);
+        deleteFeedbackForResume(req.user.id, resume.id);
         // The file stays if a submitted application still points to it.
         removeResumeIfUnused(resume.id, readData("applications"));
 

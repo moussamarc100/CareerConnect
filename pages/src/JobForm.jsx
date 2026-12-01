@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
+import RecruiterLayout from "./RecruiterLayout";
 import "./JobForm.css";
 
 const EMPTY_FORM = {
@@ -87,96 +88,153 @@ function JobForm() {
     }
   };
 
-  if (loading) return <p className="jf-loading">Loading...</p>;
+  if (loading) {
+    return (
+      <RecruiterLayout>
+        <div className="jf-wrap">
+          <div className="jf-skeleton" />
+        </div>
+      </RecruiterLayout>
+    );
+  }
 
   return (
-    <div className="jf-page">
-      <form className="jf-card" onSubmit={handleSubmit}>
-        <h1>{isEdit ? "Edit job posting" : "Create a job posting"}</h1>
-
-        <label>
-          Title
-          <input name="title" value={form.title} onChange={handleChange} required />
-        </label>
-
-        <label>
-          Company
-          <input name="company" value={form.company} onChange={handleChange} required />
-        </label>
-
-        <label>
-          Location
-          <input name="location" value={form.location} onChange={handleChange} required />
-        </label>
-
-        <label>
-          Type
-          <select name="type" value={form.type} onChange={handleChange}>
-            <option>Full-time</option>
-            <option>Part-time</option>
-            <option>Internship</option>
-            <option>Contract</option>
-          </select>
-        </label>
-
-        <div className="jf-row">
-          <label>
-            Salary min ($)
-            <input
-              type="number"
-              min="0"
-              name="salaryMin"
-              value={form.salaryMin}
-              onChange={handleChange}
-              required
-            />
-          </label>
-
-          <label>
-            Salary max ($)
-            <input
-              type="number"
-              min="0"
-              name="salaryMax"
-              value={form.salaryMax}
-              onChange={handleChange}
-              required
-            />
-          </label>
+    <RecruiterLayout>
+      <div className="jf-wrap">
+        <div className="jf-head">
+          <Link to="/recruiter/jobs" className="jf-back">
+            &larr; Back to my postings
+          </Link>
+          <h1 className="rt-title">{isEdit ? "Edit job posting" : "Create a job posting"}</h1>
+          <p className="rt-sub">
+            {isEdit
+              ? "Update the details below. Changes are visible to job seekers as soon as you save."
+              : "Fill in the details below. Your posting is visible to job seekers as soon as you publish it."}
+          </p>
         </div>
 
-        <label>
-          Description
-          <textarea
-            name="description"
-            rows="5"
-            value={form.description}
-            onChange={handleChange}
-            required
-          />
-        </label>
+        <form className="jf-card" onSubmit={handleSubmit}>
+          <section className="jf-section">
+            <h2 className="jf-section-title">Job details</h2>
 
-        <label>
-          Deadline
-          <input
-            type="date"
-            name="deadline"
-            value={form.deadline}
-            onChange={handleChange}
-            required
-          />
-        </label>
+            <div className="jf-grid">
+              <label className="jf-field jf-full">
+                <span className="jf-label">Job title</span>
+                <input
+                  name="title"
+                  value={form.title}
+                  onChange={handleChange}
+                  placeholder="e.g. Junior Software Developer"
+                  required
+                />
+              </label>
 
-        {error && <p className="jf-error">{error}</p>}
+              <label className="jf-field">
+                <span className="jf-label">Company</span>
+                <input
+                  name="company"
+                  value={form.company}
+                  onChange={handleChange}
+                  placeholder="e.g. Acme Inc."
+                  required
+                />
+              </label>
 
-        <button type="submit" className="jf-submit">
-          {isEdit ? "Save changes" : "Publish posting"}
-        </button>
-        <Link to="/recruiter/jobs" className="jf-cancel">
-          Cancel
-        </Link>
-      </form>
-    </div>
+              <label className="jf-field">
+                <span className="jf-label">Location</span>
+                <input
+                  name="location"
+                  value={form.location}
+                  onChange={handleChange}
+                  placeholder="e.g. Montreal, QC"
+                  required
+                />
+              </label>
+
+              <label className="jf-field">
+                <span className="jf-label">Job type</span>
+                <select name="type" value={form.type} onChange={handleChange}>
+                  <option>Full-time</option>
+                  <option>Part-time</option>
+                  <option>Internship</option>
+                  <option>Contract</option>
+                </select>
+              </label>
+
+              <label className="jf-field">
+                <span className="jf-label">Application deadline</span>
+                <input
+                  type="date"
+                  name="deadline"
+                  value={form.deadline}
+                  onChange={handleChange}
+                  required
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="jf-section">
+            <h2 className="jf-section-title">Salary range</h2>
+
+            <div className="jf-grid">
+              <label className="jf-field">
+                <span className="jf-label">Minimum ($)</span>
+                <input
+                  type="number"
+                  min="0"
+                  name="salaryMin"
+                  value={form.salaryMin}
+                  onChange={handleChange}
+                  placeholder="e.g. 45000"
+                  required
+                />
+              </label>
+
+              <label className="jf-field">
+                <span className="jf-label">Maximum ($)</span>
+                <input
+                  type="number"
+                  min="0"
+                  name="salaryMax"
+                  value={form.salaryMax}
+                  onChange={handleChange}
+                  placeholder="e.g. 60000"
+                  required
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="jf-section">
+            <h2 className="jf-section-title">Description</h2>
+
+            <label className="jf-field">
+              <span className="jf-label">What will the candidate do, and what do you expect?</span>
+              <textarea
+                name="description"
+                rows="7"
+                value={form.description}
+                onChange={handleChange}
+                placeholder="Describe the role, the responsibilities and the skills you are looking for."
+                required
+              />
+            </label>
+          </section>
+
+          {error && <p className="jf-error">{error}</p>}
+
+          <div className="jf-actions">
+            <Link to="/recruiter/jobs" className="rt-btn rt-btn-outline">
+              Cancel
+            </Link>
+            <button type="submit" className="rt-btn">
+              {isEdit ? "Save changes" : "Publish posting"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </RecruiterLayout>
   );
 }
 

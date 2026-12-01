@@ -79,3 +79,14 @@
   display: block;
   margin: 0.5rem 0 0.9rem;
 }
+.resume-feedback-job {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 14rem;
+}
+
+.resume-feedback-meta {
+  display: block;
+  margin: 0 0 0.9rem;
+}

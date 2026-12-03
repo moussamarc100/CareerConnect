@@ -9,7 +9,7 @@ const express = require("express");
 const session = require("express-session");
 const { randomBytes } = require("crypto");
 
-const { checkDeadlines, checkFollowUps } = require("./utils/notifications");
+const { startReminderScheduler } = require("./utils/reminderScheduler");
 
 const app = express();
 const PORT = 3000;
@@ -80,11 +80,6 @@ app.listen(PORT, (error) => {
     }
     console.log(`Server running at http://localhost:${PORT}`);
 
-    // Create any reminders that became due while the server was off.
-    try {
-        checkDeadlines();
-        checkFollowUps();
-    } catch (checkError) {
-        console.error("Could not check reminders:", checkError.message);
-    }
+    // US#08-SP4: create reminders that became due while the server was off, then check every hour.
+    startReminderScheduler();
 });

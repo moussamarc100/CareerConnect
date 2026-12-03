@@ -54,7 +54,7 @@ function addNotification(
 
 // Creates one reminder per saved, unapplied job whose deadline is 3 days away or less.
 // The key "deadline:<user>:<job>" makes sure the same reminder is never created twice.
-// Runs when the server starts, when a job is saved and whenever notifications are fetched.
+// Runs every hour through the reminder scheduler, when a job is saved and whenever notifications are fetched.
 function checkDeadlines(today = new Date()) {
     const savedJobs = readData("savedJobs");
     if (savedJobs.length === 0) {
@@ -71,7 +71,8 @@ function checkDeadlines(today = new Date()) {
         if (!job || job.status !== "open" || !job.deadline) {
             continue;
         }
-        if (hasApplied(applications, saved.userId, job.id)) {
+        // No reminder once the user has applied, including an application they later withdrew (US#08-SP4 AT5).
+        if (applications.some((item) => item.userId === saved.userId && item.jobId === job.id)) {
             continue;
         }
 
@@ -117,6 +118,7 @@ function checkFollowUps(today = new Date()) {
         return Boolean(application) && application.status === "Applied";
     });
     let changed = notifications.length !== allNotifications.length;
+    let created = 0;
 
     // 2. Add a reminder for applications waiting 14 days or more.
     for (const application of applications) {
@@ -129,7 +131,12 @@ function checkFollowUps(today = new Date()) {
             continue;
         }
 
+        // A closed or archived posting gets no follow-up reminder (US#08-SP4 AT5).
         const job = jobsById.get(application.jobId);
+        if (job && job.status !== "open") {
+            continue;
+        }
+
         const jobName = job ? `"${job.title}" at ${job.company}` : "a job";
         const added = addNotification(notifications, {
             userId: application.userId,
@@ -141,12 +148,14 @@ function checkFollowUps(today = new Date()) {
         });
         if (added) {
             changed = true;
+            created += 1;
         }
     }
 
     if (changed) {
         writeData("notifications", notifications);
     }
+    return created;
 }
 
 // Tells the job seeker that a recruiter changed the status of their application.
@@ -236,7 +245,7 @@ function notifyInterviewResponse(application, job, applicant, response) {
 
 // One reminder per interview that starts within the next 24 hours, for candidates who have not declined.
 // The key includes the interview time, so a rescheduled interview gets its own reminder.
-// Runs whenever notifications are fetched.
+// Runs every hour through the reminder scheduler and whenever notifications are fetched.
 function checkInterviewReminders(now = new Date()) {
     const applications = readData("applications").filter(
         (item) => item.interview && item.status === "Interview"

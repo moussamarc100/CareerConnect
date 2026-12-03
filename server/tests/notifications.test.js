@@ -12,7 +12,7 @@ database.writeData = (name, value) => {
 };
 const applications = require('../routes/applications');
 const notifications = require('../routes/notifications');
-const { notifyNewApplication } = require('../utils/notification
+const { notifyNewApplication } = require('../utils/notifications');
 
 function resetData() {
   failNotifications = false;

@@ -1,6 +1,7 @@
 const express = require("express");
 const { readData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
+const { aiRateLimit } = require("../middleware/aiRateLimit");
 const { readResumeFile } = require("../utils/resumeStorage");
 const { extractResumeText, ResumeTextError } = require("../utils/resumeText");
 const { getResumeFeedback, PROMPT_VERSION } = require("../utils/resumeFeedback");
@@ -86,7 +87,9 @@ router.get("/", requireLogin, (req, res) => {
     }
 });
 
-router.post("/", requireLogin, async (req, res) => {
+// Each POST is one call to the AI provider, so it counts against the per-user
+// AI limit (10 per hour by default, see middleware/aiRateLimit.js).
+router.post("/", requireLogin, aiRateLimit("resume-feedback"), async (req, res) => {
     try {
         const { user, profile, error } = findJobSeeker(req);
 

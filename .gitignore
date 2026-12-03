@@ -13,3 +13,5 @@ server/data/*.corrupted-*.json
 
 # Uploaded resumes
 server/uploads/
+# Test coverage reports
+coverage/

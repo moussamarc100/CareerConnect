@@ -20,6 +20,7 @@ const { saveResumeFile } = require('../utils/resumeStorage');
 const { extractResumeText, ResumeTextError } = require('../utils/resumeText');
 const { buildPrompt, parseFeedback, PROMPT_VERSION } = require('../utils/resumeFeedback');
 const resumeFeedback = require('../routes/resumeFeedback');
+const { resetAiRateLimits } = require('../middleware/aiRateLimit');
 const resumesRoutes = require('../routes/resumes');
 const profileRoutes = require('../routes/profile');
 
@@ -112,6 +113,7 @@ const GOOD_AI_ANSWER = JSON.stringify({
 });
 
 async function withServer(run) {
+  resetAiRateLimits(); // each test starts with a fresh AI request budget
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => { req.session = { userId: req.headers['test-user'] }; next(); });

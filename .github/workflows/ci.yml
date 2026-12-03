@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # The AI client is mocked in every test, so no GEMINI_API_KEY is set here on
+    # purpose: the suite must pass without one (US#10-SP4, AT4).
     steps:
       - name: Download the repository
         uses: actions/checkout@v6
@@ -34,8 +36,12 @@ jobs:
         run: npm ci
         working-directory: server
 
-      - name: Run backend tests
-        run: npm test
+      # Runs every server test with line coverage. The run fails when line
+      # coverage drops under 70% (see "test:coverage" in server/package.json).
+      # The summary table is printed in this step's log and the lcov file is
+      # uploaded below.
+      - name: Run backend tests with coverage
+        run: npm run test:coverage
         working-directory: server
 
       - name: Install frontend dependencies
@@ -48,10 +54,25 @@ jobs:
         run: npm run lint
         working-directory: pages
 
-      - name: Run frontend unit tests
-        run: npm test
+      # Same 70% line coverage gate for the frontend utilities.
+      - name: Run frontend unit tests with coverage
+        run: npm run test:coverage
         working-directory: pages
 
       - name: Build the frontend
         run: npm run build
         working-directory: pages
+
+      # Keep both lcov reports with the run so coverage can be inspected later
+      # (Actions -> this run -> Artifacts). if: always() uploads them even when
+      # the coverage gate failed, which is exactly when they are useful.
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            server/coverage/lcov.info
+            pages/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 30

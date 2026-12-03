@@ -1,5 +1,7 @@
 # CareerConnect
 
+[![CareerConnect CI](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml)
+
 SOEN 341 — Software Process Team Project, Fall 2026.
 
 ## Project wiki
@@ -96,22 +98,48 @@ The user stories US-01 to US-10 were generated with AI and are kept separate (la
 https://github.com/moussamarc100/CareerConnect
 
 
-## Continuous integration (Sprint 2)
+## Continuous integration
 
-GitHub Actions runs **CareerConnect CI** whenever someone pushes a branch or opens/updates a pull request. It installs dependencies, runs the backend and frontend tests, and builds the React frontend using Node.js 24. The workflow is in `.github/workflows/ci.yml`.
+[![CareerConnect CI](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml)
 
-The backend command `npm test` automatically discovers Node test files, including the database, withdrawal, and shortlist tests. Frontend `npm test` covers weekly grouping, notification actions and simulated dashboard interactions. The frontend build checks whether the app can compile; it does not replace testing buttons and pages in a browser.
+GitHub Actions runs **CareerConnect CI** on every push and every pull request (and on demand with **Run workflow**). The workflow is `.github/workflows/ci.yml`. Its stages, in order:
 
-To see the result, open this repository's **Actions** tab, select **CareerConnect CI**, and open a run. A green check means all steps passed. If it fails, open the red step to read the error, fix the code, and push again. Pull requests also show these results in their checks. The workflow does not merge code or deploy the website, and making passing checks mandatory requires a separate repository rule.
+| Stage | Command | Fails when |
+| --- | --- | --- |
+| Install backend | `npm ci` in `server/` | the lockfile and `package.json` disagree |
+| Backend tests + coverage | `npm run test:coverage` in `server/` | a test fails or line coverage is under 70% |
+| Install frontend | `npm ci` in `pages/` | same as above |
+| Static analysis | `npm run lint` in `pages/` (oxlint) | a lint error is found (warnings only print) |
+| Frontend tests + coverage | `npm run test:coverage` in `pages/` | a test fails or line coverage is under 70% |
+| Build | `npm run build` in `pages/` (Vite) | the app does not compile |
+| Coverage artifact | upload of both `coverage/lcov.info` files | never (kept 30 days, even on a failed run) |
 
-Run the same checks locally from the repository root:
+The AI client is mocked in every test, so the pipeline needs no `GEMINI_API_KEY` and never calls Gemini.
+
+### Run the same checks locally
+
+From the repository root, exactly what CI runs:
 
 ```bash
 npm ci --prefix server
-npm test --prefix server
-npm test --prefix pages
+npm run test:coverage --prefix server
 npm ci --prefix pages
+npm run lint --prefix pages
+npm run test:coverage --prefix pages
 npm run build --prefix pages
 ```
 
-For the Sprint 2 demo, show the workflow file, a successful run in Actions, and the test/build output inside that run. After this workflow is merged into the default branch, **Run workflow** in Actions can start a manual run too.
+Faster variants while developing:
+
+```bash
+npm test --prefix server                       # all backend tests, no coverage table
+npm test --prefix pages                        # all frontend tests
+node --test server/tests/auth.test.js          # one backend test file
+node --test pages/tests/groupByWeek.test.js    # one frontend test file
+```
+
+The coverage table is printed at the end of each `test:coverage` run; the lcov file lands in `server/coverage/` or `pages/coverage/` (both ignored by git).
+
+### Reading a run
+
+Open the **Actions** tab, pick **CareerConnect CI** and a run. Green means every stage passed. On a red run, open the failed step to read the assertion or lint error, fix it, push again. Pull requests show the same result in their merge box; the team merges only when it is green.

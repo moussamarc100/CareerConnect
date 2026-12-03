@@ -1,6 +1,7 @@
 const express = require("express");
 const { readData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
+const { aiRateLimit } = require("../middleware/aiRateLimit");
 const { readResumeFile } = require("../utils/resumeStorage");
 const { extractResumeText } = require("../utils/resumeText");
 const { getPrimaryResume } = require("../utils/resumes");
@@ -8,7 +9,18 @@ const { getRecommendations, isProfileEmpty, RateLimitError } = require("../utils
 
 const router = express.Router();
 
-router.get("/", requireLogin, async (req, res) => {
+// Normal page loads are answered from the recommendation cache, so only an
+// explicit refresh (?refresh=1), which forces a new AI call, counts against
+// the per-user AI limit.
+const limitRefreshes = aiRateLimit("job-matching");
+function limitAiRefresh(req, res, next) {
+    if (req.query.refresh === "1") {
+        return limitRefreshes(req, res, next);
+    }
+    return next();
+}
+
+router.get("/", requireLogin, limitAiRefresh, async (req, res) => {
     try {
         const user = readData("users").find((account) => account.id === req.session.userId);
 

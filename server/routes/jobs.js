@@ -100,33 +100,71 @@ function getRecruiter(req) {
     return user && user.role === "employer" ? user : null;
 }
 
-function cleanJobFields(body) {
-    const { title, company, location, type, salaryRange, description, deadline } = body || {};
+// Today as "YYYY-MM-DD" in the server's local time (deadlines use the same format).
+function todayString() {
+    const now = new Date();
+    const pad = (number) => String(number).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
-    const texts = [title, company, location, type, description, deadline];
-    if (texts.some((text) => typeof text !== "string" || !text.trim())) {
-        return null;
+const JOB_TEXT_LABELS = {
+    title: "Job title",
+    company: "Company",
+    location: "Location",
+    type: "Job type",
+    description: "Description",
+    deadline: "Application deadline",
+};
+
+function readSalary(value) {
+    return value === undefined || value === null || value === "" ? NaN : Number(value);
+}
+
+// Returns { fields } when everything is valid, or { errors } with one message per bad field.
+// currentDeadline: when editing, keeping the saved deadline is always allowed, even if it has
+// passed, so a recruiter can still fix the text of an old posting that has applications.
+function cleanJobFields(body, { currentDeadline } = {}) {
+    const input = body || {};
+    const errors = {};
+    const fields = {};
+
+    for (const [name, label] of Object.entries(JOB_TEXT_LABELS)) {
+        const value = input[name];
+        if (typeof value !== "string" || !value.trim()) {
+            errors[name] = `${label} is required.`;
+        } else {
+            fields[name] = value.trim();
+        }
     }
 
-    if (!salaryRange || typeof salaryRange !== "object") {
-        return null;
+    const range = input.salaryRange && typeof input.salaryRange === "object" ? input.salaryRange : {};
+    const min = readSalary(range.min);
+    const max = readSalary(range.max);
+
+    if (!Number.isFinite(min) || min < 0) {
+        errors.salaryMin = "Minimum salary must be a number of 0 or more.";
+    }
+    if (!Number.isFinite(max) || max < 0) {
+        errors.salaryMax = "Maximum salary must be a number of 0 or more.";
+    }
+    if (!errors.salaryMin && !errors.salaryMax && max < min) {
+        errors.salaryMax = "Maximum salary must be at least the minimum salary.";
     }
 
-    const min = Number(salaryRange.min);
-    const max = Number(salaryRange.max);
-    if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) {
-        return null;
+    if (fields.deadline) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.deadline) || Number.isNaN(Date.parse(fields.deadline))) {
+            errors.deadline = "Application deadline must be a valid date.";
+        } else if (fields.deadline < todayString() && fields.deadline !== currentDeadline) {
+            errors.deadline = "Application deadline cannot be in the past.";
+        }
     }
 
-    return {
-        title: title.trim(),
-        company: company.trim(),
-        location: location.trim(),
-        type: type.trim(),
-        salaryRange: { min, max },
-        description: description.trim(),
-        deadline: deadline.trim(),
-    };
+    if (Object.keys(errors).length > 0) {
+        return { errors };
+    }
+
+    fields.salaryRange = { min, max };
+    return { fields };
 }
 
 router.get("/mine", requireLogin, (req, res) => {
@@ -283,17 +321,18 @@ router.post("/", requireLogin, (req, res) => {
         return res.status(403).json({ message: "Only recruiters can create job postings." });
     }
 
-    const cleanFields = cleanJobFields(req.body);
-    if (!cleanFields) {
+       const cleaned = cleanJobFields(req.body);
+    if (cleaned.errors) {
         return res.status(400).json({
-            message: "Please fill in all fields (salary max must be at least salary min).",
+            message: "Please fix the highlighted fields.",
+            errors: cleaned.errors,
         });
     }
 
     const newJob = {
         id: randomUUID(),
         recruiterId: recruiter.id,
-        ...cleanFields,
+        ...cleaned.fields,
         status: "open",
     };
 
@@ -321,14 +360,14 @@ router.put("/:id", requireLogin, (req, res) => {
         return res.status(403).json({ message: "You can only edit your own postings." });
     }
 
-    const cleanFields = cleanJobFields(req.body);
-    if (!cleanFields) {
+        const cleaned = cleanJobFields(req.body, { currentDeadline: job.deadline });
+    if (cleaned.errors) {
         return res.status(400).json({
-            message: "Please fill in all fields (salary max must be at least salary min).",
+            message: "Please fix the highlighted fields.",
+            errors: cleaned.errors,
         });
     }
-
-    Object.assign(job, cleanFields);
+    Object.assign(job, cleaned.fields);
     writeData("jobs", jobs);
 
     return res.json({ message: "Job posting updated.", job });

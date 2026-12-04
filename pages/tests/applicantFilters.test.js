@@ -49,3 +49,17 @@ test('AT-22.4: "Oldest first" puts the earliest application at the top', () => {
   assert.deepEqual(ids(filterApplicants(APPS)), ['d', 'c', 'b', 'a']); // newest first by default
   assert.equal(JSON.stringify(APPS), copy); // sorting does not change the original list
 });
+
+test('AT5: status, date range and shortlisted filters together keep only the matching applicants', () => {
+  const result = filterApplicants(APPS, {
+    status: 'Interview',
+    shortlistedOnly: true,
+    from: '2026-11-04',
+    to: '2026-11-10',
+  });
+  assert.deepEqual(ids(result), ['c']);
+
+  // Each filter removes someone: b is not shortlisted, d is outside the dates and not an interview.
+  assert.deepEqual(ids(filterApplicants(APPS, { status: 'Interview', shortlistedOnly: true })), ['c']);
+  assert.deepEqual(ids(filterApplicants(APPS, { status: 'Interview', from: '2026-11-04', to: '2026-11-10' })), ['c', 'b']);
+});

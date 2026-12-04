@@ -191,3 +191,9 @@
     width: 100%;
   }
 }
+
+.jf-field-error {
+  color: #b42318;
+  font-size: 13px;
+  margin-top: 4px;
+}

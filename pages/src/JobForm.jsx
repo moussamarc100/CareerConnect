@@ -21,6 +21,7 @@ function JobForm() {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(isEdit);
 
   useEffect(() => {
@@ -55,6 +56,7 @@ function JobForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
 
     const body = {
       title: form.title,
@@ -79,6 +81,7 @@ function JobForm() {
       const data = await res.json();
 
       if (!res.ok) {
+        setFieldErrors(data.errors || {});
         setError(data.message || "Something went wrong.");
         return;
       }
@@ -127,6 +130,7 @@ function JobForm() {
                   placeholder="e.g. Junior Software Developer"
                   required
                 />
+                {fieldErrors.title && <span className="jf-field-error">{fieldErrors.title}</span>}
               </label>
 
               <label className="jf-field">
@@ -138,6 +142,7 @@ function JobForm() {
                   placeholder="e.g. Acme Inc."
                   required
                 />
+                {fieldErrors.company && <span className="jf-field-error">{fieldErrors.company}</span>}
               </label>
 
               <label className="jf-field">
@@ -149,6 +154,7 @@ function JobForm() {
                   placeholder="e.g. Montreal, QC"
                   required
                 />
+                {fieldErrors.location && <span className="jf-field-error">{fieldErrors.location}</span>}
               </label>
 
               <label className="jf-field">
@@ -170,6 +176,7 @@ function JobForm() {
                   onChange={handleChange}
                   required
                 />
+                {fieldErrors.deadline && <span className="jf-field-error">{fieldErrors.deadline}</span>}
               </label>
             </div>
           </section>
@@ -189,6 +196,7 @@ function JobForm() {
                   placeholder="e.g. 45000"
                   required
                 />
+                {fieldErrors.salaryMin && <span className="jf-field-error">{fieldErrors.salaryMin}</span>}
               </label>
 
               <label className="jf-field">
@@ -202,6 +210,7 @@ function JobForm() {
                   placeholder="e.g. 60000"
                   required
                 />
+                 {fieldErrors.salaryMax && <span className="jf-field-error">{fieldErrors.salaryMax}</span>}
               </label>
             </div>
           </section>
@@ -219,6 +228,7 @@ function JobForm() {
                 placeholder="Describe the role, the responsibilities and the skills you are looking for."
                 required
               />
+              {fieldErrors.description && <span className="jf-field-error">{fieldErrors.description}</span>}
             </label>
           </section>
 

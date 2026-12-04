@@ -36,6 +36,16 @@ jobs:
         run: npm ci
         working-directory: server
 
+      # Static analysis for the backend (oxlint). Errors fail the run; warnings only print.
+      - name: Run backend static analysis (oxlint)
+        run: npm run lint
+        working-directory: server
+
+      # Fails on known high or critical vulnerabilities in the backend dependencies.
+      - name: Check backend dependencies
+        run: npm audit --audit-level=high
+        working-directory: server
+
       # Runs every server test with line coverage. The run fails when line
       # coverage drops under 70% (see "test:coverage" in server/package.json).
       # The summary table is printed in this step's log and the lcov file is
@@ -57,6 +67,10 @@ jobs:
       # Same 70% line coverage gate for the frontend utilities.
       - name: Run frontend unit tests with coverage
         run: npm run test:coverage
+        working-directory: pages
+
+      - name: Check frontend dependencies
+        run: npm audit --audit-level=high
         working-directory: pages
 
       - name: Build the frontend

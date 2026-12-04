@@ -7,7 +7,7 @@ try {
 
 const express = require("express");
 const session = require("express-session");
-const { randomBytes } = require("crypto");
+const FileStore = require("session-file-store")(session);
 
 const { checkDeadlines, checkFollowUps } = require("./utils/notifications");
 
@@ -17,9 +17,22 @@ const PORT = 3000;
 // Let the server read JSON sent by the frontend.
 app.use(express.json());
 
+// The secret comes from server/.env. The fallback is for local development only.
+const DEV_SESSION_SECRET = "careerconnect-dev-only-secret-do-not-use-in-production";
+if (!process.env.SESSION_SECRET) {
+    console.warn("SESSION_SECRET is not set: using the development secret. Set it in server/.env.");
+}
+
+// Sessions are saved in server/sessions/, so users stay logged in after a restart.
 app.use(
     session({
-        secret: randomBytes(32).toString("hex"),
+        store: new FileStore({
+            path: path.join(__dirname, "sessions"),
+            ttl: 60 * 60,
+            retries: 0,
+            logFn: () => {},
+        }),
+        secret: process.env.SESSION_SECRET || DEV_SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
         cookie: {

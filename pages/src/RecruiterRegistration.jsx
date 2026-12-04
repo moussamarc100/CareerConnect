@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "./RecruiterRegistration.css";
 import { Link } from "react-router-dom";
+import { getPasswordProblem } from "./utils/passwordRules";
 
 function RecruiterRegistration() {
   const [formData, setFormData] = useState({
@@ -36,8 +37,9 @@ function RecruiterRegistration() {
       return;
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+    const passwordProblem = getPasswordProblem(formData.password);
+    if (passwordProblem) {
+      setErrorMessage(passwordProblem);
       return;
     }
 
@@ -136,8 +138,7 @@ function RecruiterRegistration() {
                 value={formData.password}
                 onChange={handleChange}
                 className="rec-register-input"
-                placeholder="At least 8 characters"
-              />
+                placeholder="8+ characters, with a letter and a number"
             </div>
 
             <label htmlFor="confirmPassword" className="rec-register-label">Confirm Password</label>

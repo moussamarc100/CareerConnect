@@ -13,3 +13,12 @@ server/data/*.corrupted-*.json
 
 # Uploaded resumes
 server/uploads/
+# Test coverage reports
+coverage/
+
+
+# Saved login sessions
+server/sessions/
+
+# OS files
+.DS_Store

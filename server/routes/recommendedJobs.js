@@ -41,7 +41,7 @@ router.get("/", requireLogin, limitAiRefresh, async (req, res) => {
             if (file) {
                 try {
                     resumeText = await extractResumeText(file, resume.id);
-                } catch (error) {
+                } catch {
                     resumeText = "";
                 }
             }

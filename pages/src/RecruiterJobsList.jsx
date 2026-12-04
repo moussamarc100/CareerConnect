@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import RecruiterLayout from "./RecruiterLayout";
-import "./RecruiterJobsList.css";
 import RecruiterAnalytics from "./RecruiterAnalytics";
+import "./RecruiterJobsList.css";
 
 function formatSalary(range) {
   if (!range) return "";
@@ -21,6 +21,8 @@ function RecruiterJobsList() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("active");
+  // Changing a posting's status can change the analytics, so the chart reloads after each change.
+  const [statsVersion, setStatsVersion] = useState(0);
 
   useEffect(() => {
     fetch("/api/jobs/mine", { credentials: "same-origin" })
@@ -53,6 +55,7 @@ function RecruiterJobsList() {
       setJobs((current) =>
         current.map((job) => (job.id === jobId ? { ...job, ...data.job } : job))
       );
+      setStatsVersion((version) => version + 1);
     } catch {
       setError("Could not reach the server.");
     }
@@ -88,7 +91,9 @@ function RecruiterJobsList() {
       </div>
 
       {error && <div className="jl-error">{error}</div>}
-      <RecruiterAnalytics />
+
+      {!loading && jobs.length > 0 && <RecruiterAnalytics refreshKey={statsVersion} />}
+
       {!loading && jobs.length > 0 && (
         <div className="jl-tabs" role="tablist">
           <button

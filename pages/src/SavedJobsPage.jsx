@@ -34,7 +34,7 @@ function SavedJobsPage() {
       }
 
       setSavedJobs(result.savedJobs);
-    } catch (error) {
+    } catch {
       setErrorMessage("Could not reach the server. Please try again.");
     } finally {
       setIsLoading(false);
@@ -60,7 +60,7 @@ function SavedJobsPage() {
       }
 
       setSavedJobs((prev) => prev.filter((job) => job.jobId !== jobId));
-    } catch (error) {
+    } catch {
       setErrorMessage("Could not reach the server. Please try again.");
     }
   };

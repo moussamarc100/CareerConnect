@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "test": "node --test",
-    "test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-exclude=tests/** --test-coverage-exclude=utils/tests/** --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+    "test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-exclude=tests/** --test-coverage-exclude=utils/tests/** --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info",
+    "lint": "oxlint"
   },
   "keywords": [],
   "author": "",
@@ -20,5 +21,8 @@
     "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
     "session-file-store": "^1.5.0"
+  },
+  "devDependencies": {
+    "oxlint": "^1.96.0"
   }
 }

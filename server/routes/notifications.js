@@ -1,7 +1,7 @@
 const express = require("express");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
-const { runReminderChecks } = require("../utils/reminderScheduler");
+const { checkDeadlines, checkFollowUps, checkInterviewReminders } = require("../utils/notifications");
 
 const router = express.Router();
 
@@ -13,9 +13,10 @@ const isVisibleTo = (item, userId) => item.userId === userId && !item.dismissed;
 // GET /api/notifications -> the logged-in user's notifications (newest first) and how many are unread
 router.get("/", requireLogin, (req, res) => {
     try {
-        // Create any reminders that became due since the last scheduled check.
-        // A failing check is logged and does not stop the bell from loading (US#08-SP4 AT7).
-        runReminderChecks();
+        // Create any reminders that became due since the last check.
+        checkDeadlines();
+        checkFollowUps();
+        checkInterviewReminders();
 
         const notifications = readData("notifications")
             .filter((item) => isVisibleTo(item, req.session.userId))

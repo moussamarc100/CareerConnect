@@ -67,7 +67,7 @@ function RegistrationPage() {
 
   window.alert("Account created! You can now log in.");
   window.location.href = "/login";
-} catch (error) {
+} catch {
   setErrorMessage("Could not reach the server. Please try again.");
 } finally {
   setIsSubmitting(false);

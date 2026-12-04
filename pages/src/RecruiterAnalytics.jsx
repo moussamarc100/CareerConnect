@@ -1,107 +1,90 @@
-import { useState, useEffect } from "react";
-import { pipelineRows, weeklyReceived } from "./utils/recruiterAnalytics";
+import { useEffect, useState } from "react";
+import { pipelineSegments, weeklyBars, hasAnyData, formatWeekLabel } from "./utils/recruiterAnalytics";
 import "./RecruiterAnalytics.css";
 
-function weekLabel(weekStart) {
-  return new Date(`${weekStart}T00:00:00Z`).toLocaleDateString("en-CA", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function RecruiterAnalytics() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+// Hiring analytics for the recruiter dashboard (US#09-SP4): pipeline by status + applications per week.
+function RecruiterAnalytics({ refreshKey = 0 }) {
   const [weeks, setWeeks] = useState(12);
+  // The last answer from the server, tagged with the range it was asked for.
+  const [result, setResult] = useState(null);
 
-  // Loaded again every time the page opens, so a new application or a status change shows up.
   useEffect(() => {
-    fetch("/api/jobs/mine/stats", { credentials: "same-origin" })
-      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
-      .then(({ ok, body }) => {
-        if (ok) setData(body);
-        else setError(body.message || "Could not load your statistics.");
+    let cancelled = false;
+
+    fetch(`/api/jobs/mine/stats?weeks=${weeks}`, { credentials: "same-origin" })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (ok && data.stats) setResult({ weeks, stats: data.stats, error: "" });
+        else setResult({ weeks, stats: null, error: data.message || "Could not load your hiring analytics." });
       })
-      .catch(() => setError("Could not reach the server."));
-  }, []);
+      .catch(() => {
+        if (!cancelled) setResult({ weeks, stats: null, error: "Could not reach the server." });
+      });
 
-  if (error) return <div className="ra-error">{error}</div>;
-  if (!data) return null;
+    return () => {
+      cancelled = true;
+    };
+  }, [weeks, refreshKey]);
 
-  const total = data.stats.total;
+  const loading = !result || result.weeks !== weeks;
+  const stats = result ? result.stats : null;
+  const error = result && !loading ? result.error : "";
 
-  if (total === 0) {
-    return (
-      <section className="ra-card">
-        <h2 className="ra-title">Hiring pipeline</h2>
-        <p className="ra-empty">
-          No applications yet. Your pipeline and weekly activity appear here once candidates apply
-          to your postings.
-        </p>
-      </section>
-    );
-  }
-
-  const rows = pipelineRows(data.stats);
-  const chart = weeklyReceived(data.appliedDates, weeks);
+  const segments = stats ? pipelineSegments(stats.pipeline) : [];
+  const bars = stats ? weeklyBars(stats.weekly) : [];
 
   return (
-    <section className="ra-card">
-      <h2 className="ra-title">Hiring pipeline</h2>
-      <p className="ra-sub">
-        {total} {total === 1 ? "application" : "applications"} across your {data.postings}{" "}
-        {data.postings === 1 ? "posting" : "postings"} (withdrawn ones are not counted).
-      </p>
-
-      <div className="ra-pipeline">
-        {rows.map((row) => (
-          <div className="ra-stage" key={row.label}>
-            <span className="ra-stage-count">{row.count}</span>
-            <span className="ra-stage-label">{row.label}</span>
-            <div className="ra-stage-track">
-              <div className="ra-stage-fill" style={{ width: `${(row.count / total) * 100}%` }} />
-            </div>
-          </div>
-        ))}
+    <section className="ra-card" aria-label="Hiring analytics">
+      <div className="ra-head">
+        <h2 className="ra-title">Hiring analytics</h2>
+        <label className="ra-range">
+          <span>Time range</span>
+          <select value={weeks} onChange={(event) => setWeeks(Number(event.target.value))}>
+            <option value={4}>Last 4 weeks</option>
+            <option value={12}>Last 12 weeks</option>
+          </select>
+        </label>
       </div>
 
-      <div className="ra-chart-head">
-        <h3 className="ra-subtitle">Applications received per week</h3>
-        <div className="ra-range" role="group" aria-label="Time range">
-          {[4, 12].map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={`ra-range-btn ${weeks === value ? "active" : ""}`}
-              aria-pressed={weeks === value}
-              onClick={() => setWeeks(value)}
-            >
-              {value} weeks
-            </button>
-          ))}
-        </div>
-      </div>
+      {error && <p className="ra-error">{error}</p>}
+      {loading && !stats && <p className="ra-muted">Loading analytics…</p>}
 
-      {chart.total === 0 && (
-        <p className="ra-empty">No applications received in the last {weeks} weeks.</p>
+      {stats && !error && !hasAnyData(stats) && (
+        <p className="ra-muted">No applications yet. Your pipeline and weekly chart will appear here once candidates apply.</p>
       )}
 
-      <div className="ra-bars">
-        {chart.weeks.map((week) => (
-          <div
-            className="ra-bar-col"
-            key={week.weekStart}
-            title={`Week of ${weekLabel(week.weekStart)}: ${week.count}`}
-          >
-            <span className="ra-bar-count">{week.count}</span>
-            <div className="ra-bar-area">
-              <div className="ra-bar" style={{ height: `${(week.count / chart.max) * 100}%` }} />
-            </div>
-            <span className="ra-bar-label">{weekLabel(week.weekStart)}</span>
+      {stats && !error && hasAnyData(stats) && (
+        <>
+          <div className="ra-totals">
+            <div><strong>{stats.postings}</strong><span>Postings ({stats.openPostings} open)</span></div>
+            <div><strong>{stats.totalApplications}</strong><span>Active applicants</span></div>
+            <div><strong>{stats.shortlisted}</strong><span>Shortlisted</span></div>
           </div>
-        ))}
-      </div>
+
+          <h3 className="ra-sub">Pipeline</h3>
+          <div className="ra-pipeline">
+            {segments.map((item) => (
+              <div className="ra-stage" key={item.status}>
+                <span className="ra-stage-count">{item.count}</span>
+                <span className="ra-stage-name">{item.status}</span>
+                <span className="ra-stage-bar"><span style={{ width: `${item.percent}%` }} /></span>
+              </div>
+            ))}
+          </div>
+
+          <h3 className="ra-sub">Applications received per week</h3>
+          <div className="ra-chart" role="img" aria-label={`Applications received in each of the last ${stats.weeks} weeks`}>
+            {bars.map((week) => (
+              <div className="ra-col" key={week.weekStart} title={`Week of ${week.weekStart}: ${week.count}`}>
+                <span className="ra-col-count">{week.count}</span>
+                <span className="ra-col-bar" style={{ height: `${week.height}%` }} />
+                <span className="ra-col-label">{formatWeekLabel(week.weekStart)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

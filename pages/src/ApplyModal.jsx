@@ -23,7 +23,7 @@ function ApplyModal({ job, onClose, onApplied }) {
           const primary = result.resumes.find((resume) => resume.isPrimary) || result.resumes[0];
           setSelectedId(primary ? primary.id : "");
         }
-      } catch (error) {
+      } catch {
         setErrorMessage("Could not load your resumes.");
       } finally {
         setIsLoadingProfile(false);
@@ -61,7 +61,7 @@ function ApplyModal({ job, onClose, onApplied }) {
         onApplied(job.id);
       }
 
-    } catch (error) {
+    } catch {
       setErrorMessage("Could not reach the server. Please try again.");
     } finally {
       setIsSubmitting(false);

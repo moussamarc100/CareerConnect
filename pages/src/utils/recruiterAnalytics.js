@@ -1,27 +1,36 @@
-// Turns the recruiter statistics from GET /api/jobs/mine/stats into what the screen shows.
-import { groupByWeek } from "./groupByWeek.js";
+// Small helpers for the recruiter analytics section (US#09-SP4).
+export const PIPELINE_ORDER = ["Applied", "Under Review", "Interview", "Offered", "Rejected"];
 
-const PIPELINE = [
-  ["Applied", "applied"],
-  ["Under Review", "underReview"],
-  ["Interview", "interviews"],
-  ["Offered", "offers"],
-  ["Rejected", "rejections"],
-];
-
-// One row per status, in pipeline order. Missing numbers count as 0.
-export function pipelineRows(stats) {
-  return PIPELINE.map(([label, key]) => ({ label, count: (stats && stats[key]) || 0 }));
+// One entry per status, in pipeline order, with its share of all applicants (whole percent).
+export function pipelineSegments(pipeline) {
+  const counts = PIPELINE_ORDER.map((status) => ({
+    status,
+    count: Number(pipeline && pipeline[status]) || 0,
+  }));
+  const total = counts.reduce((sum, item) => sum + item.count, 0);
+  return counts.map((item) => ({
+    ...item,
+    percent: total === 0 ? 0 : Math.round((item.count / total) * 100),
+  }));
 }
 
-// Applications received per week for the last N weeks, zero weeks included.
-// "max" is never 0, so a bar can always be scaled without dividing by zero.
-export function weeklyReceived(appliedDates, numberOfWeeks, now = new Date()) {
-  const applications = (appliedDates || []).map((appliedAt) => ({ appliedAt }));
-  const weeks = groupByWeek(applications, numberOfWeeks, now);
-  return {
-    weeks,
-    max: Math.max(1, ...weeks.map((week) => week.count)),
-    total: weeks.reduce((sum, week) => sum + week.count, 0),
-  };
+// Bar height (0-100) for each week. The busiest week is 100; a week with applications never shows an empty bar.
+export function weeklyBars(weekly) {
+  const list = Array.isArray(weekly) ? weekly : [];
+  const max = list.reduce((highest, week) => Math.max(highest, week.count), 0);
+  return list.map((week) => ({
+    ...week,
+    height: max === 0 ? 0 : Math.max(week.count > 0 ? 6 : 0, Math.round((week.count / max) * 100)),
+  }));
+}
+
+export function hasAnyData(stats) {
+  return Boolean(stats) && (stats.totalApplications > 0 || (stats.weekly || []).some((week) => week.count > 0));
+}
+
+export function formatWeekLabel(weekStart) {
+  const date = new Date(`${weekStart}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? weekStart
+    : date.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 }

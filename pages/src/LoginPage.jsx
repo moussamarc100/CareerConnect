@@ -50,7 +50,7 @@ function LoginPage() {
   //window.alert("Logged in successfully!");
   navigate("/profile");
 
-} catch (error) {
+} catch {
   setErrorMessage("Could not reach the server. Please try again.");
 } finally {
   setIsSubmitting(false);

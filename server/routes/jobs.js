@@ -4,7 +4,7 @@ const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
 const { publicInterview } = require("../utils/interview");
-const { computeStats } = require("../utils/applicationStats");
+const { computeRecruiterStats } = require("../utils/recruiterStats");
 
 const router = express.Router();
 
@@ -108,6 +108,15 @@ function todayString() {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// "2099-02-30" passes Date.parse, so check that the date survives a round trip unchanged.
+function isRealCalendarDate(text) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        return false;
+    }
+    const date = new Date(`${text}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}
+
 const JOB_TEXT_LABELS = {
     title: "Job title",
     company: "Company",
@@ -153,7 +162,7 @@ function cleanJobFields(body, { currentDeadline } = {}) {
     }
 
     if (fields.deadline) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.deadline) || Number.isNaN(Date.parse(fields.deadline))) {
+        if (!isRealCalendarDate(fields.deadline)) {
             errors.deadline = "Application deadline must be a valid date.";
         } else if (fields.deadline < todayString() && fields.deadline !== currentDeadline) {
             errors.deadline = "Application deadline cannot be in the past.";
@@ -192,29 +201,26 @@ router.get("/mine", requireLogin, (req, res) => {
     return res.json({ jobs });
 });
 
-// GET /api/jobs/mine/stats -> the recruiter's pipeline across ALL their postings (archived ones
-// included) and the dates applications arrived. Withdrawn applications are ignored, like in
-// the job seeker statistics. Only the recruiter's own postings are counted.
+// GET /api/jobs/mine/stats?weeks=12 -> the recruiter's pipeline (applicants per status across
+// all their postings) and applications received per week (US#09-SP4). Declared before "/:id".
 router.get("/mine/stats", requireLogin, (req, res) => {
-    const recruiter = getRecruiter(req);
-    if (!recruiter) {
-        return res.status(403).json({ message: "Only recruiters can view their statistics." });
+    try {
+        const recruiter = getRecruiter(req);
+        if (!recruiter) {
+            return res.status(403).json({ message: "Only recruiters can view hiring analytics." });
+        }
+
+        const weeks = readPositiveInt(req.query.weeks, 12);
+        if (weeks === null || weeks > 52) {
+            return res.status(400).json({ message: "weeks must be a whole number from 1 to 52." });
+        }
+
+        const stats = computeRecruiterStats(recruiter.id, readData("jobs"), readData("applications"), weeks);
+        return res.json({ stats });
+    } catch (error) {
+        console.error("Could not load recruiter stats:", error.message);
+        return res.status(500).json({ message: "Could not load your hiring analytics." });
     }
-
-    const jobIds = new Set(
-        readData("jobs")
-            .filter((job) => job.recruiterId === recruiter.id)
-            .map((job) => job.id)
-    );
-    const applications = readData("applications").filter(
-        (application) => jobIds.has(application.jobId) && application.status !== "Withdrawn"
-    );
-
-    return res.json({
-        postings: jobIds.size,
-        stats: computeStats(applications),
-        appliedDates: applications.map((application) => application.appliedAt).filter(Boolean),
-    });
 });
 
 // GET /api/jobs/:id -> one job posting with its full description (job details page)

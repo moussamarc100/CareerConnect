@@ -25,7 +25,8 @@ const router = express.Router();
 // Builds what the frontend receives: account info + profile info.
 // passwordHash is never included.
 function buildProfile(user, profile) {
-    const { userId, ...profileFields } = profile || {};
+    const profileFields = { ...(profile || {}) };
+    delete profileFields.userId;
 
     return {
         ...profileFields,

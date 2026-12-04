@@ -42,7 +42,7 @@ function NotificationBell() {
       setNotifications(result.notifications);
       setUnreadCount(result.unreadCount);
       setErrorMessage("");
-    } catch (error) {
+    } catch {
       if (version === requestVersion.current) setErrorMessage("Could not load notifications.");
     }
   };

@@ -50,7 +50,7 @@ function RecruiterLoginPage() {
   //window.alert("Logged in successfully!");
   navigate("/recruiter/profile");
 
-} catch (error) {
+} catch {
   setErrorMessage("Could not reach the server. Please try again.");
 } finally {
   setIsSubmitting(false);

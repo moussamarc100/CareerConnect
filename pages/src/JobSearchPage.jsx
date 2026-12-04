@@ -72,7 +72,7 @@ function JobSearchPage() {
       setTotal(result.total ?? result.jobs.length);
       setTotalPages(result.totalPages ?? 1);
       setPage(result.page ?? pageNumber);
-    } catch (error) {
+    } catch {
       setErrorMessage("Could not reach the server. Please try again.");
     } finally {
       setIsLoading(false);
@@ -88,7 +88,7 @@ function JobSearchPage() {
       }
       const result = await response.json();
       setSavedJobIds(new Set(result.savedJobs.map((saved) => saved.jobId)));
-    } catch (error) {
+    } catch {
       // The Save buttons just start as "Save" if this fails.
     }
   };
@@ -131,7 +131,7 @@ function JobSearchPage() {
         }
         return next;
       });
-    } catch (error) {
+    } catch {
       setErrorMessage("Could not reach the server. Please try again.");
     }
   };

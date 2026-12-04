@@ -43,8 +43,8 @@ function RecruiterRegistration() {
       return;
     }
 
-    if (formData.password.length < 8) {
-      setErrorMessage("Password must be at least 8 characters.");
+    if (formData.password !== formData.confirmPassword) {
+      setErrorMessage("Passwords do not match.");
       return;
     }
 
@@ -71,7 +71,7 @@ function RecruiterRegistration() {
 
   window.alert("Account created! You can now log in.");
   window.location.href = "/recruiter/login";
-} catch (error) {
+} catch {
   setErrorMessage("Could not reach the server. Please try again.");
 } finally {
   setIsSubmitting(false);

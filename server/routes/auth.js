@@ -166,8 +166,8 @@ req.session.regenerate((error) => {
 
   req.session.userId = user.id;
 
-  req.session.save((error) => {
-    if (error) {
+  req.session.save((saveError) => {
+    if (saveError) {
       return res.status(500).json({
         message: "Could not save your session.",
       });

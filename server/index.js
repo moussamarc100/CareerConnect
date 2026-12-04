@@ -2,14 +2,15 @@ const path = require("path");
 
 try {
     process.loadEnvFile(path.join(__dirname, ".env"));
-} catch (error) {
+} catch {
+    // No .env file: fall back to the real environment variables.
 }
 
 const express = require("express");
 const session = require("express-session");
 const FileStore = require("session-file-store")(session);
 
-const { startReminderScheduler } = require("./utils/reminderScheduler");
+const { startReminderScheduler } = require("./utils/scheduler");
 
 const app = express();
 const PORT = 3000;
@@ -93,6 +94,7 @@ app.listen(PORT, (error) => {
     }
     console.log(`Server running at http://localhost:${PORT}`);
 
-    // US#08-SP4: create reminders that became due while the server was off, then check every hour.
+    // Create reminders that became due while the server was off, then re-check
+    // every hour (REMINDER_INTERVAL_MS) while it runs (US#08-SP4).
     startReminderScheduler();
 });

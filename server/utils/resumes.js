@@ -50,9 +50,11 @@ function normalizePrimary(resumes) {
 // Returns the profile with the new list and the legacy fields copied from the primary resume.
 function withResumes(profile, resumes) {
     const list = normalizePrimary(resumes);
-    const {
-        resumeId, resumeName, resumeUploadedAt, resumes: oldList, ...rest
-    } = profile || {};
+    const rest = { ...(profile || {}) };
+    delete rest.resumeId;
+    delete rest.resumeName;
+    delete rest.resumeUploadedAt;
+    delete rest.resumes;
     const updated = { ...rest, resumes: list, updatedAt: new Date().toISOString() };
     const primary = list.find((resume) => resume.isPrimary);
 

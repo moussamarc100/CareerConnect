@@ -202,7 +202,7 @@ test('AT-32.8: an interview within 24 hours gets exactly one reminder, even when
   assert.equal(notificationsFor('owner').filter((item) => item.type === 'interview-reminder').length, 0);
 }));
 
-test('reminders: only for interviews that are close, not declined, still active, and rescheduling creates a new one', () => withServer(async (call) => {
+test('reminders: only for interviews that are close, not declined, still active, and rescheduling creates a new one', () => withServer(async (_call) => {
   const now = new Date('2026-11-20T12:00:00.000Z');
   const make = (id, hoursAhead, extra = {}) => ({
     id, userId: 'seeker', jobId: 'job1', status: 'Interview',

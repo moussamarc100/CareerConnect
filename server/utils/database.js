@@ -19,7 +19,7 @@ function readData(name) {
   const text = fs.readFileSync(filePath, "utf-8");
     try {
     return JSON.parse(text);
-  } catch (error) {
+  } catch {
     // The file is corrupted: keep a backup copy so no data is lost
     const backupPath = filePath.replace(".json", `.corrupted-${Date.now()}.json`);
     fs.renameSync(filePath, backupPath);

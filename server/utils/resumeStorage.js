@@ -20,7 +20,7 @@ function saveResumeFile(resumeId, buffer) {
 function readResumeFile(resumeId) {
     try {
         return fs.readFileSync(resumePath(resumeId));
-    } catch (error) {
+    } catch {
         return null;
     }
 }

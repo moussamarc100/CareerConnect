@@ -84,7 +84,7 @@ async function generateText(prompt, responseSchema) {
     let body;
     try {
         body = await response.json();
-    } catch (error) {
+    } catch {
         throw new AiServiceError("invalid", "The AI service sent an unreadable answer.");
     }
 

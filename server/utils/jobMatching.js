@@ -152,7 +152,7 @@ function parseRecommendations(rawText, validJobIds) {
     let parsed;
     try {
         parsed = JSON.parse(unwrapped);
-    } catch (error) {
+    } catch {
         throw new aiClient.AiServiceError("invalid", "The AI answer was not valid JSON.");
     }
 

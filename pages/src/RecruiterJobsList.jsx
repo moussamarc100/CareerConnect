@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import RecruiterLayout from "./RecruiterLayout";
 import "./RecruiterJobsList.css";
+import RecruiterAnalytics from "./RecruiterAnalytics";
 
 function formatSalary(range) {
   if (!range) return "";
@@ -87,7 +88,7 @@ function RecruiterJobsList() {
       </div>
 
       {error && <div className="jl-error">{error}</div>}
-
+      <RecruiterAnalytics />
       {!loading && jobs.length > 0 && (
         <div className="jl-tabs" role="tablist">
           <button

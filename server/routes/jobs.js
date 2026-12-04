@@ -4,6 +4,7 @@ const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
 const { getHistory } = require("../utils/applicationHistory");
 const { publicInterview } = require("../utils/interview");
+const { computeStats } = require("../utils/applicationStats");
 
 const router = express.Router();
 
@@ -189,6 +190,31 @@ router.get("/mine", requireLogin, (req, res) => {
             };
         });
     return res.json({ jobs });
+});
+
+// GET /api/jobs/mine/stats -> the recruiter's pipeline across ALL their postings (archived ones
+// included) and the dates applications arrived. Withdrawn applications are ignored, like in
+// the job seeker statistics. Only the recruiter's own postings are counted.
+router.get("/mine/stats", requireLogin, (req, res) => {
+    const recruiter = getRecruiter(req);
+    if (!recruiter) {
+        return res.status(403).json({ message: "Only recruiters can view their statistics." });
+    }
+
+    const jobIds = new Set(
+        readData("jobs")
+            .filter((job) => job.recruiterId === recruiter.id)
+            .map((job) => job.id)
+    );
+    const applications = readData("applications").filter(
+        (application) => jobIds.has(application.jobId) && application.status !== "Withdrawn"
+    );
+
+    return res.json({
+        postings: jobIds.size,
+        stats: computeStats(applications),
+        appliedDates: applications.map((application) => application.appliedAt).filter(Boolean),
+    });
 });
 
 // GET /api/jobs/:id -> one job posting with its full description (job details page)

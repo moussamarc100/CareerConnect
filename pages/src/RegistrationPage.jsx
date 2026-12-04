@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "./RegistrationPage.css";
 import { Link } from "react-router-dom";
+import { getPasswordProblem } from "./utils/passwordRules";
 
 function RegistrationPage() {
   const [formData, setFormData] = useState({
@@ -37,8 +38,9 @@ function RegistrationPage() {
       return;
     }
 
-    if (formData.password.length < 8) {
-      setErrorMessage("Password must be at least 8 characters.");
+        const passwordProblem = getPasswordProblem(formData.password);
+    if (passwordProblem) {
+      setErrorMessage(passwordProblem);
       return;
     }
 
@@ -118,7 +120,7 @@ function RegistrationPage() {
                 value={formData.password}
                 onChange={handleChange}
                 className="register-input"
-                placeholder="At least 8 characters"
+                placeholder="8+ characters, with a letter and a number"
               />
             </div>
 

@@ -13,6 +13,7 @@ database.readData = (name) => structuredClone(data[name] || []);
 database.writeData = (name, value) => { data[name] = structuredClone(value); };
 
 const authRoutes = require('../routes/auth');
+const { loginLimiter } = require('../utils/loginLimiter');
 
 // A minimal stand-in for express-session: regenerate/save/destroy call back
 // right away, and the test can read req.session afterwards through lastSession.
@@ -54,8 +55,8 @@ async function withServer(run) {
 const VALID_SIGNUP = {
   fullName: 'Test Student',
   email: 'Test.Student@Example.com',
-  password: 'correct horse battery',
-  confirmPassword: 'correct horse battery',
+  password: 'correcthorse42',
+  confirmPassword: 'correcthorse42',
   role: 'employee',
 };
 
@@ -162,4 +163,58 @@ test('US-15: /me needs a session and logout clears it', () => withServer(async (
   const logout = await post('/api/auth/logout', {}, 'u1');
   assert.equal(logout.status, 200);
   assert.equal(lastSession.userId, undefined, 'destroy() removed the user from the session');
+}));
+
+
+test('AT-2: after 5 failed logins for one email, even the correct password gets 429', () => withServer(async ({ post }) => {
+  const passwordHash = await argon2.hash('correcthorse42', { type: argon2.argon2id });
+  data = { users: [{ id: 'u9', fullName: 'Limit Test', email: 'limit@example.com', passwordHash, role: 'employee' }] };
+  loginLimiter.reset('limit@example.com');
+
+  for (let i = 0; i < 5; i++) {
+    const failed = await post('/api/auth/login', { email: 'limit@example.com', password: 'wrongpass1' });
+    assert.equal(failed.status, 401);
+  }
+
+  const blocked = await post('/api/auth/login', { email: 'limit@example.com', password: 'correcthorse42' });
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  assert.equal(lastSession.userId, undefined, 'no session is created while blocked');
+
+  const other = await post('/api/auth/login', { email: 'other@example.com', password: 'wrongpass1' });
+  assert.equal(other.status, 401, 'another email is still allowed to try');
+
+  loginLimiter.reset('limit@example.com');
+}));
+
+test('AT-3: passwords without a letter or without a number are rejected with a clear message', () => withServer(async ({ post }) => {
+  data = { users: [] };
+
+  for (const weak of ['12345678', 'password']) {
+    const response = await post('/api/auth/signup', { ...VALID_SIGNUP, password: weak, confirmPassword: weak });
+    assert.equal(response.status, 400, weak);
+    assert.match((await response.json()).message, /at least one letter and one number/);
+  }
+
+  const tooShort = await post('/api/auth/signup', { ...VALID_SIGNUP, password: 'Ab1', confirmPassword: 'Ab1' });
+  assert.equal(tooShort.status, 400);
+  assert.match((await tooShort.json()).message, /between 8 and 128/);
+  assert.equal(data.users.length, 0, 'nothing is stored for a rejected password');
+
+  const strong = await post('/api/auth/signup', { ...VALID_SIGNUP, password: 'abcdefg1', confirmPassword: 'abcdefg1' });
+  assert.equal(strong.status, 201);
+}));
+
+test('AT-7: a duplicate email gets 409 and the response reveals nothing else', () => withServer(async ({ post }) => {
+  data = { users: [] };
+
+  assert.equal((await post('/api/auth/signup', VALID_SIGNUP)).status, 201);
+  const again = await post('/api/auth/signup', { ...VALID_SIGNUP, fullName: 'Someone Else' });
+  assert.equal(again.status, 409);
+
+  const body = await again.json();
+  assert.deepEqual(Object.keys(body), ['message']);
+  assert.doesNotMatch(JSON.stringify(body), /Test Student|employee|argon2/);
+  assert.equal(data.users.length, 1);
+  assert.equal(data.users[0].fullName, 'Test Student', 'the existing account is not changed');
 }));

@@ -234,3 +234,25 @@ test('AT-31.4: nobody can change another job seeker\'s notes or withdraw their a
 
     assert.deepEqual(snapshot(), before);
   }));
+
+  test('AT-6: a recruiter gets 403 on every job seeker endpoint and nothing changes', () =>
+  withWorld(async ({ world, request }) => {
+    const before = snapshot();
+
+    const seekerEndpoints = [
+      { name: 'GET /api/applications/me', method: 'GET', path: '/api/applications/me' },
+      { name: 'GET /api/applications/me/stats', method: 'GET', path: '/api/applications/me/stats' },
+      { name: 'GET /api/saved-jobs', method: 'GET', path: '/api/saved-jobs' },
+      { name: 'PATCH /api/applications/:id/withdraw', method: 'PATCH', path: `/api/applications/${world.applicationA1.id}/withdraw` },
+    ];
+
+    for (const endpoint of seekerEndpoints) {
+      const res = await request(endpoint.path, { as: world.recruiterA.id, method: endpoint.method });
+      assert.equal(res.status, 403, `${endpoint.name} as a recruiter`);
+
+      const loggedOut = await request(endpoint.path, { method: endpoint.method });
+      assert.equal(loggedOut.status, 401, `${endpoint.name} logged out`);
+    }
+
+    assert.deepEqual(snapshot(), before);
+  }));

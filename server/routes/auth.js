@@ -3,6 +3,8 @@ const argon2 = require("argon2");
 const { randomUUID } = require("crypto");
 const { readData, writeData } = require("../utils/database");
 const requireLogin = require("../middleware/requireLogin");
+const { loginLimiter } = require("../utils/loginLimiter");
+const { getPasswordProblem } = require("../utils/passwordRules");
 
 const router = express.Router();
 
@@ -34,10 +36,9 @@ router.post("/signup", async (req, res) => {
     });
   }
 
-  if (password.length < 8 || password.length > 128) {
-    return res.status(400).json({
-      message: "Password must be between 8 and 128 characters.",
-    });
+  const passwordProblem = getPasswordProblem(password);
+  if (passwordProblem) {
+    return res.status(400).json({ message: passwordProblem });
   }
 
   if (password !== confirmPassword) {
@@ -121,12 +122,21 @@ router.post("/login", async (req, res) => {
   }
 
   const cleanEmail = email.trim().toLowerCase();
+  
+  const limit = loginLimiter.check(cleanEmail);
+  if (limit.blocked) {
+    res.set("Retry-After", String(limit.retryAfterSeconds));
+    return res.status(429).json({
+      message: "Too many failed login attempts. Please try again in a few minutes.",
+    });
+  }
 
   try {
     const users = readData("users");
     const user = users.find((account) => account.email === cleanEmail);
 
     if (!user) {
+      loginLimiter.recordFailure(cleanEmail);
       return res.status(401).json({
         message: "Incorrect email or password.",
       });
@@ -138,10 +148,13 @@ router.post("/login", async (req, res) => {
     );
 
     if (!passwordMatches) {
+      loginLimiter.recordFailure(cleanEmail);
       return res.status(401).json({
         message: "Incorrect email or password.",
       });
     }
+
+    loginLimiter.reset(cleanEmail);
 
     // Create a new session after checking the password.
 req.session.regenerate((error) => {

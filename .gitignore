@@ -15,3 +15,7 @@ server/data/*.corrupted-*.json
 server/uploads/
 # Test coverage reports
 coverage/
+
+
+# Saved login sessions
+server/sessions/

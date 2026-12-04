@@ -28,17 +28,20 @@ test('AT-4: the pipeline sums the applications of all my postings', () =>
     const body = await res.json();
     const expected = expectedFor(world.recruiterA.id);
 
-    assert.equal(body.postings, expected.postings);
-    for (const key of ['total', 'applied', 'underReview', 'interviews', 'offers', 'rejections']) {
-      assert.equal(body.stats[key], expected[key], key);
-    }
     const { stats } = body;
+    assert.equal(stats.postings, expected.postings);
+    assert.equal(stats.totalApplications, expected.total);
+    assert.equal(stats.pipeline.Applied, expected.applied);
+    assert.equal(stats.pipeline['Under Review'], expected.underReview);
+    assert.equal(stats.pipeline.Interview, expected.interviews);
+    assert.equal(stats.pipeline.Offered, expected.offers);
+    assert.equal(stats.pipeline.Rejected, expected.rejections);
     assert.equal(
-      stats.applied + stats.underReview + stats.interviews + stats.offers + stats.rejections,
-      stats.total,
+      Object.values(stats.pipeline).reduce((sum, value) => sum + value, 0),
+      stats.totalApplications,
       'the statuses add up to the total'
     );
-    assert.equal(body.appliedDates.length, stats.total, 'one date per application');
+    assert.equal(stats.weekly.length, stats.weeks, 'one entry per week');
   }));
 
 test('AT-3: a status change shows up in the pipeline on the next load', () =>
@@ -52,9 +55,9 @@ test('AT-3: a status change shows up in the pipeline on the next load', () =>
 
     const { stats } = await (await request('/api/jobs/mine/stats', { as: world.recruiterA.id })).json();
     const expected = expectedFor(world.recruiterA.id);
-    assert.equal(stats.interviews, expected.interviews);
-    assert.ok(stats.interviews >= 1);
-    assert.equal(stats.applied, expected.applied);
+    assert.equal(stats.pipeline.Interview, expected.interviews);
+    assert.ok(stats.pipeline.Interview >= 1);
+    assert.equal(stats.pipeline.Applied, expected.applied);
   }));
 
 test('AT-7: a recruiter never sees the applications of another recruiter', () =>
@@ -62,17 +65,19 @@ test('AT-7: a recruiter never sees the applications of another recruiter', () =>
     const a = await (await request('/api/jobs/mine/stats', { as: world.recruiterA.id })).json();
     const b = await (await request('/api/jobs/mine/stats', { as: world.recruiterB.id })).json();
 
-    assert.equal(a.stats.total, expectedFor(world.recruiterA.id).total);
-    assert.equal(b.stats.total, expectedFor(world.recruiterB.id).total);
-    assert.equal(a.stats.total + b.stats.total, expectedFor(world.recruiterA.id).total + expectedFor(world.recruiterB.id).total);
-    assert.notEqual(a.stats.total, a.stats.total + b.stats.total, 'B has applications that A does not get');
+    const expectedA = expectedFor(world.recruiterA.id).total;
+    const expectedB = expectedFor(world.recruiterB.id).total;
+
+    assert.equal(a.stats.totalApplications, expectedA);
+    assert.equal(b.stats.totalApplications, expectedB);
+    assert.notEqual(a.stats.totalApplications, expectedA + expectedB, 'B has applications that A does not get');
   }));
 
 test('AT-7: job seekers get 403 and logged-out users get 401, with no data', () =>
   withWorld(async ({ world, request }) => {
     const seeker = await request('/api/jobs/mine/stats', { as: world.seekerA.id });
     assert.equal(seeker.status, 403);
-    assert.doesNotMatch(await seeker.text(), /appliedDates/);
+    assert.doesNotMatch(await seeker.text(), /pipeline/);
 
     assert.equal((await request('/api/jobs/mine/stats')).status, 401);
   }));

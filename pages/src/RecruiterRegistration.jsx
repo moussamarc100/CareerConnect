@@ -139,6 +139,7 @@ function RecruiterRegistration() {
                 onChange={handleChange}
                 className="rec-register-input"
                 placeholder="8+ characters, with a letter and a number"
+                />
             </div>
 
             <label htmlFor="confirmPassword" className="rec-register-label">Confirm Password</label>

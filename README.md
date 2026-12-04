@@ -4,78 +4,90 @@
 
 SOEN 341 — Software Process Team Project, Fall 2026.
 
-## Project wiki
+CareerConnect is a web application that brings a job seeker's job search into one place (profile, resumes, job search, applications, reminders) and lets recruiters post jobs and manage applicants.
 
-Documentation (architecture, setup, features, process) is in the [project Wiki](https://github.com/moussamarc100/CareerConnect/wiki).
+Documentation: this README, the [`docs/`](docs/) folder, and the [project Wiki](https://github.com/moussamarc100/CareerConnect/wiki).
 
-## Problem and proposed solution
+## Current status (Sprint 4)
 
-Job seekers often track opportunities, resumes, and application updates across several tools. CareerConnect is a web application intended to centralize these activities and allow recruiters to manage job postings.
+**Job seekers**
+- Sign up and log in; profile with several named resumes; resume upload (PDF, DOC, DOCX).
+- Job search with keyword (title, company, description), location, type and minimum salary filters, paginated.
+- Job details, saved jobs, apply with a resume and cover note, withdraw an application.
+- Applications dashboard with statistics, a weekly chart and a status timeline for each application.
+- Notifications: status changes, interview invitations, deadline, follow-up and interview reminders.
+- Interviews: accept, decline or propose another time; add to a calendar (.ics).
+- **AI:** resume feedback (optionally for one job) and AI-recommended jobs. See [docs/ai](docs/ai/).
 
-## Current status
+**Recruiters**
+- Post, edit, close, reopen and archive job postings (deadlines cannot be in the past).
+- Applicant lists with filters, shortlist, private notes, status changes and resume viewing.
+- Schedule interviews.
+- **Hiring analytics:** pipeline by status and applications received per week.
 
-Sprint 1 is complete. The technology stack is confirmed. The Express backend, JSON data storage, signup/login for employee and employer accounts, profile pages, and resume upload are implemented and tested.
+**Security and quality**
+- Argon2id password hashes, password rules (8+ characters, a letter and a number), login throttling, sessions that survive a server restart, role and ownership checks on every route.
+- CI on every push: backend and frontend lint, tests with a coverage gate, build, dependency audit. CodeQL runs on GitHub. See [docs/coding-standards.md](docs/coding-standards.md) and [docs/static-analysis](docs/static-analysis/).
 
-## Proposed features
-
-- Registration, authentication, and profile management.
-- Resume upload and management.
-- Recruiter job posting management.
-- Job search and filtering, application submission, and saved jobs.
-- Application statuses: Applied, Interview, Offered, Rejected.
-- Application history dashboard and deadline notifications/reminders.
-- At least one Generative AI feature; the team will select its scope.
-- One additional original feature to be proposed by the team.
-
-## Sprint 1
-
-Demo: registration/login, profile management, and resume upload.
-
-- [ ] Add all five team members as collaborators.
-- [ ] Confirm technologies and document how to run the application.
-- [ ] Create the project board, labels, and at least 15 user-story issues with associated tasks.
-- [ ] Complete and log the required activity generating 10 AI user stories.
-- [ ] Hold separate team brainstorming and document original team ideas.
-- [ ] Assign tasks, estimates, priorities, and target dates; document capacity and risks.
-- [ ] Complete the Sprint 1 work plan (Appendix A).
-- [ ] Implement, test, and demonstrate two basic features.
-- [ ] Complete meeting minutes, individual contribution records, and personal AI-log PDFs.
-- [ ] Prepare the submission document and verify instructor/TA repository access.
-
-## Team and technologies
-
-Team members:
-- Marc Moussa 
-- Wiame Essalahia 
-- Harsh Shewraj 
-- Yasmeen Shelkh
-- Chaymae Yartaoui 
-
-Technologies: React (frontend), Node.js with Express (backend), JSON files (data storage). Passwords are hashed with Argon2id.
+## Technologies
+React + Vite (frontend, `pages/`), Node.js + Express (backend, `server/`), JSON files for storage (`server/data/`), Gemini API for the AI features.
 
 ## Getting started
+Requires Node.js 22 or newer.
 
-1. Clone the repository.
-2. Backend: cd server, npm install, node index.js
-3. Frontend: cd career-connect, npm install, npm run dev
-4. Tests: node server/utils/tests/database.test.js
+```bash
+# 1. Backend
+cd server
+cp .env.example .env        # then fill in SESSION_SECRET (and GEMINI_API_KEY for the AI features)
+npm install
+npm start                   # http://localhost:3000
+
+# 2. Frontend (second terminal)
+cd pages
+npm install
+npm run dev                 # http://localhost:5173, proxies /api to the backend
+```
+
+Generate a session secret with:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+Without `GEMINI_API_KEY` the app still works: resume feedback shows a friendly error and job recommendations use a keyword fallback.
+
+### Checks
+```bash
+cd server && npm run lint && npm run test:coverage
+cd pages  && npm run lint && npm test && npm run build
+```
+
+### Environment variables (`server/.env`)
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `SESSION_SECRET` | Signs session cookies | development secret + warning |
+| `GEMINI_API_KEY` | Enables the AI features | none |
+| `GEMINI_MODEL` | Model name (full name, e.g. `gemini-3.5-flash-lite`) | `gemini-3.5-flash-lite` |
+| `REMINDER_INTERVAL_MS` | How often reminders are re-checked | 1 hour |
+| `AI_RATE_LIMIT` / `AI_RATE_WINDOW_MS` | AI requests per user per window | 10 per hour |
 
 ## Repository organization
+- `server/`: Express backend (`routes/`, `middleware/`, `utils/`, `data/`, `tests/`); login sessions are saved in `server/sessions/` (git-ignored)
+- `pages/`: React frontend (`src/`, `tests/`)
+- `docs/`: [AI docs](docs/ai/), [reminders](docs/reminders.md), [coding standards](docs/coding-standards.md), [static analysis](docs/static-analysis/), [process](docs/process/), [recruiter acceptance run](docs/recruiter-workflow-acceptance-run.md), test notes
+- `AI_Log/<member>/` and `Contribution_Logs/`: personal AI evidence and contribution records
+- `Meeting_Minutes/`: minutes for each sprint
+- `.github/`: CI, CodeQL and the pull request template
 
-* `career-connect/`: React frontend application. (old prototype)
-* `pages/`: frontend pages.
-* `server/`: Express backend. Includes `utils/` for the JSON storage functions and `data/` for the JSON data files.
-* `AI_Log/<member-name>/`: each member's AI evidence and sprint PDF reports.
+## Workflow
+Create an issue before starting work, use a short-lived branch, and open a pull request linked to the issue using the template. A teammate reviews before merging into `main`.
 
-These folders will be added as their first files are created.
+**Definition of Ready:** clear purpose, acceptance criteria, owner, estimate, dependencies identified.
 
-## Proposed workflow
+**Definition of Done:** acceptance criteria met, tests and CI pass, reviewed by another member, documentation and AI logs updated, merged.
 
-Create an issue before starting work, use a short-lived task branch, and open a pull request linked to the issue. Request another team member's review before merging into `main`.
+Steps that must be done by an admin on GitHub (branch protection, code scanning, status badge) are in [docs/process/manual-github-steps.md](docs/process/manual-github-steps.md).
 
-**Definition of Ready:** the issue has a clear purpose, acceptance criteria, an owner, an estimate, and identified dependencies.
-
-**Definition of Done:** acceptance criteria are met, relevant checks pass, another member has reviewed the work, documentation and AI logs are updated, and the change is merged.
+## Team
+Marc Moussa, Wiame Essalahia, Harsh Shewraj, Yasmeen Shelkh, Chaymae Yartaoui.
 
 ## AI use and original contributions
 
@@ -98,27 +110,15 @@ The user stories US-01 to US-10 were generated with AI and are kept separate (la
 https://github.com/moussamarc100/CareerConnect
 
 
-## Continuous integration
+## Continuous integration (Sprint 2)
 
-[![CareerConnect CI](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/moussamarc100/CareerConnect/actions/workflows/ci.yml)
+GitHub Actions runs **CareerConnect CI** whenever someone pushes a branch or opens/updates a pull request. It installs dependencies, runs the backend and frontend tests, and builds the React frontend using Node.js 24. The workflow is in `.github/workflows/ci.yml`.
 
-GitHub Actions runs **CareerConnect CI** on every push and every pull request (and on demand with **Run workflow**). The workflow is `.github/workflows/ci.yml`. Its stages, in order:
+The backend command `npm test` automatically discovers Node test files, including the database, withdrawal, and shortlist tests. Frontend `npm test` covers weekly grouping, notification actions and simulated dashboard interactions. The frontend build checks whether the app can compile; it does not replace testing buttons and pages in a browser.
 
-| Stage | Command | Fails when |
-| --- | --- | --- |
-| Install backend | `npm ci` in `server/` | the lockfile and `package.json` disagree |
-| Backend tests + coverage | `npm run test:coverage` in `server/` | a test fails or line coverage is under 70% |
-| Install frontend | `npm ci` in `pages/` | same as above |
-| Static analysis | `npm run lint` in `pages/` (oxlint) | a lint error is found (warnings only print) |
-| Frontend tests + coverage | `npm run test:coverage` in `pages/` | a test fails or line coverage is under 70% |
-| Build | `npm run build` in `pages/` (Vite) | the app does not compile |
-| Coverage artifact | upload of both `coverage/lcov.info` files | never (kept 30 days, even on a failed run) |
+To see the result, open this repository's **Actions** tab, select **CareerConnect CI**, and open a run. A green check means all steps passed. If it fails, open the red step to read the error, fix the code, and push again. Pull requests also show these results in their checks. The workflow does not merge code or deploy the website, and making passing checks mandatory requires a separate repository rule.
 
-The AI client is mocked in every test, so the pipeline needs no `GEMINI_API_KEY` and never calls Gemini.
-
-### Run the same checks locally
-
-From the repository root, exactly what CI runs:
+Run the same checks locally from the repository root:
 
 ```bash
 npm ci --prefix server
